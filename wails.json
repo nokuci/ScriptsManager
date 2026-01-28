@@ -1,0 +1,13 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "interlace-webhook-check",
+  "outputfilename": "interlace-webhook-check",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "kuci",
+    "email": "11691394+kuciii33@user.noreply.gitee.com"
+  }
+}

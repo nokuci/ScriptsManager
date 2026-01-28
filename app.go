@@ -1,0 +1,303 @@
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"interlace-webhook-check/tool"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+)
+
+// App struct
+type App struct {
+	ctx context.Context
+}
+
+// NewApp creates a new App application struct
+func NewApp() *App {
+	return &App{}
+}
+
+// startup is called when the app starts. The context is saved
+// so we can call the runtime methods
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+}
+
+// Greet returns a greeting for the given name
+func (a *App) Greet(name string) string {
+	return fmt.Sprintf("Hello %s, It's show time!", name)
+}
+
+// OpenFileDialog 打开文件选择对话框
+func (a *App) OpenFileDialog() (string, error) {
+	selection, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "选择文件",
+		Filters: []runtime.FileFilter{
+			{
+				DisplayName: "Excel 和 CSV 文件",
+				Pattern:     "*.csv;*.xlsx;*.xls",
+			},
+			{
+				DisplayName: "CSV 文件",
+				Pattern:     "*.csv",
+			},
+			{
+				DisplayName: "Excel 文件",
+				Pattern:     "*.xlsx;*.xls",
+			},
+			{
+				DisplayName: "所有文件",
+				Pattern:     "*.*",
+			},
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	return selection, nil
+}
+
+// SaveFileDialog 打开文件保存对话框
+func (a *App) SaveFileDialog(defaultName string) (string, error) {
+	selection, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "保存文件",
+		DefaultFilename: defaultName,
+		Filters: []runtime.FileFilter{
+			{
+				DisplayName: "CSV 文件",
+				Pattern:     "*.csv",
+			},
+			{
+				DisplayName: "Excel 文件",
+				Pattern:     "*.xlsx",
+			},
+			{
+				DisplayName: "所有文件",
+				Pattern:     "*.*",
+			},
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	return selection, nil
+}
+
+// FileData 和 JoinResult 类型定义在 tool 包中
+// 为了保持向后兼容，这里使用类型别名
+type FileData = tool.FileData
+type JoinResult = tool.JoinResult
+
+// PrepareFilesForJoin 准备文件进行连接（包括时间格式转换等前置处理）
+// file1Path: 第一个文件路径
+// file2Path: 第二个文件路径
+// timeColumn1: 第一个文件的时间列名（可选，为空则不转换）
+// timeColumn2: 第二个文件的时间列名（可选，为空则不转换）
+func (a *App) PrepareFilesForJoin(file1Path, file2Path, timeColumn1, timeColumn2 string) error {
+	converter := tool.NewTimeFormatConverter()
+
+	// 转换第一个文件的时间格式
+	if timeColumn1 != "" {
+		data1, err := tool.ReadFileData(file1Path)
+		if err != nil {
+			return fmt.Errorf("读取第一个文件失败: %v", err)
+		}
+
+		if err := converter.ConvertTimeColumn(data1, timeColumn1); err != nil {
+			return fmt.Errorf("转换第一个文件时间格式失败: %v", err)
+		}
+
+		// 将转换后的数据写回临时文件（这里需要实现一个临时文件保存功能）
+		// 或者我们可以修改 ReadFileData 来支持内存中的数据
+		// 暂时先跳过，因为我们需要修改架构来支持这个功能
+	}
+
+	// 转换第二个文件的时间格式
+	if timeColumn2 != "" {
+		data2, err := tool.ReadFileData(file2Path)
+		if err != nil {
+			return fmt.Errorf("读取第二个文件失败: %v", err)
+		}
+
+		if err := converter.ConvertTimeColumn(data2, timeColumn2); err != nil {
+			return fmt.Errorf("转换第二个文件时间格式失败: %v", err)
+		}
+	}
+
+	return nil
+}
+
+// FullJoinFilesWithTimeConversion 全连接两个文件（带时间格式转换）
+// file1Path: 第一个文件路径
+// file2Path: 第二个文件路径
+// joinColumn1: 第一个文件的连接列名
+// joinColumn2: 第二个文件的连接列名
+// timeColumn1: 第一个文件的时间列名（可选）
+// timeColumn2: 第二个文件的时间列名（可选）
+func (a *App) FullJoinFilesWithTimeConversion(file1Path, file2Path, joinColumn1, joinColumn2, timeColumn1, timeColumn2 string) (*JoinResult, error) {
+	// 读取两个文件的数据
+	data1, err := tool.ReadFileData(file1Path)
+	if err != nil {
+		return nil, fmt.Errorf("读取第一个文件失败: %v", err)
+	}
+
+	data2, err := tool.ReadFileData(file2Path)
+	if err != nil {
+		return nil, fmt.Errorf("读取第二个文件失败: %v", err)
+	}
+
+	// 转换时间格式（如果指定了时间列）
+	converter := tool.NewTimeFormatConverter()
+	if timeColumn1 != "" {
+		if err := converter.ConvertTimeColumn(data1, timeColumn1); err != nil {
+			return nil, fmt.Errorf("转换第一个文件时间格式失败: %v", err)
+		}
+	}
+	if timeColumn2 != "" {
+		if err := converter.ConvertTimeColumn(data2, timeColumn2); err != nil {
+			return nil, fmt.Errorf("转换第二个文件时间格式失败: %v", err)
+		}
+	}
+
+	// 执行全连接（使用内存中的数据）
+	return tool.FullJoinData(data1, data2, joinColumn1, joinColumn2)
+}
+
+// FullJoinFilesWithPreprocessing 全连接两个文件（带时间格式转换和列映射）
+// file1Path: 第一个文件路径
+// file2Path: 第二个文件路径
+// joinColumn1: 第一个文件的连接列名
+// joinColumn2: 第二个文件的连接列名
+// timeColumn1: 第一个文件的时间列名（可选）
+// timeColumn2: 第二个文件的时间列名（可选）
+// statusColumn1: 第一个文件的状态列名（必选）
+// statusColumn2: 第二个文件的状态列名（必选）
+// typeColumn1: 第一个文件的类型列名（必选）
+// typeColumn2: 第二个文件的类型列名（必选）
+// enableMapping1: 文件1是否启用转换
+// enableMapping2: 文件2是否启用转换
+func (a *App) FullJoinFilesWithPreprocessing(file1Path, file2Path, joinColumn1, joinColumn2, timeColumn1, timeColumn2, statusColumn1, statusColumn2, typeColumn1, typeColumn2 string, enableMapping1, enableMapping2 bool) (*JoinResult, error) {
+	// 读取两个文件的数据
+	data1, err := tool.ReadFileData(file1Path)
+	if err != nil {
+		return nil, fmt.Errorf("读取第一个文件失败: %v", err)
+	}
+
+	data2, err := tool.ReadFileData(file2Path)
+	if err != nil {
+		return nil, fmt.Errorf("读取第二个文件失败: %v", err)
+	}
+
+	// 转换时间格式（如果指定了时间列）
+	converter := tool.NewTimeFormatConverter()
+	if timeColumn1 != "" {
+		if err := converter.ConvertTimeColumn(data1, timeColumn1); err != nil {
+			return nil, fmt.Errorf("转换第一个文件时间格式失败: %v", err)
+		}
+	}
+	if timeColumn2 != "" {
+		if err := converter.ConvertTimeColumn(data2, timeColumn2); err != nil {
+			return nil, fmt.Errorf("转换第二个文件时间格式失败: %v", err)
+		}
+	}
+
+	// 验证必选列
+	if statusColumn1 == "" || statusColumn2 == "" {
+		return nil, fmt.Errorf("状态列是必选的")
+	}
+	if typeColumn1 == "" || typeColumn2 == "" {
+		return nil, fmt.Errorf("类型列是必选的")
+	}
+
+	// 映射状态列和类型列（如果启用了转换）
+	mapper := tool.NewColumnMapper()
+	if enableMapping1 {
+		if err := mapper.MapStatusColumn(data1, statusColumn1); err != nil {
+			return nil, fmt.Errorf("映射第一个文件状态列失败: %v", err)
+		}
+		if err := mapper.MapTypeColumn(data1, typeColumn1); err != nil {
+			return nil, fmt.Errorf("映射第一个文件类型列失败: %v", err)
+		}
+	}
+	if enableMapping2 {
+		if err := mapper.MapStatusColumn(data2, statusColumn2); err != nil {
+			return nil, fmt.Errorf("映射第二个文件状态列失败: %v", err)
+		}
+		if err := mapper.MapTypeColumn(data2, typeColumn2); err != nil {
+			return nil, fmt.Errorf("映射第二个文件类型列失败: %v", err)
+		}
+	}
+
+	// 执行全连接（使用内存中的数据，带核对列）
+	return tool.FullJoinDataWithVerification(data1, data2, joinColumn1, joinColumn2, statusColumn1, statusColumn2, typeColumn1, typeColumn2, enableMapping1, enableMapping2)
+}
+
+// ReadFileHeaders 读取文件表头（支持 CSV 和 XLSX）
+func (a *App) ReadFileHeaders(filePath string) ([]string, error) {
+	return tool.ReadFileHeaders(filePath)
+}
+
+// ReadFileData 读取完整文件数据（支持 CSV 和 XLSX）
+func (a *App) ReadFileData(filePath string) (*FileData, error) {
+	return tool.ReadFileData(filePath)
+}
+
+// FullJoinFiles 全连接两个文件
+func (a *App) FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2 string) (*JoinResult, error) {
+	return tool.FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2)
+}
+
+// SaveJoinResult 保存连接结果到文件
+func (a *App) SaveJoinResult(result *JoinResult, filePath string) error {
+	return tool.SaveJoinResult(result, filePath)
+}
+
+// FullJoinAndSave 全连接两个文件并保存结果
+func (a *App) FullJoinAndSave(file1Path, file2Path, joinColumn1, joinColumn2, savePath string) (string, error) {
+	// 执行全连接
+	result, err := tool.FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2)
+	if err != nil {
+		return "", err
+	}
+
+	// 保存结果
+	if err := tool.SaveJoinResult(result, savePath); err != nil {
+		return "", fmt.Errorf("保存文件失败: %v", err)
+	}
+
+	return fmt.Sprintf("连接成功！结果已保存到: %s\n包含 %d 列，%d 行", savePath, len(result.Headers), len(result.Rows)), nil
+}
+
+// FullJoinAndSaveWithTimeConversion 全连接两个文件并保存结果（带时间格式转换）
+func (a *App) FullJoinAndSaveWithTimeConversion(file1Path, file2Path, joinColumn1, joinColumn2, timeColumn1, timeColumn2, savePath string) (string, error) {
+	// 执行全连接（带时间格式转换）
+	result, err := a.FullJoinFilesWithTimeConversion(file1Path, file2Path, joinColumn1, joinColumn2, timeColumn1, timeColumn2)
+	if err != nil {
+		return "", err
+	}
+
+	// 保存结果
+	if err := tool.SaveJoinResult(result, savePath); err != nil {
+		return "", fmt.Errorf("保存文件失败: %v", err)
+	}
+
+	return fmt.Sprintf("连接成功！结果已保存到: %s\n包含 %d 列，%d 行", savePath, len(result.Headers), len(result.Rows)), nil
+}
+
+// FullJoinAndSaveWithPreprocessing 全连接两个文件并保存结果（带时间格式转换和列映射）
+func (a *App) FullJoinAndSaveWithPreprocessing(file1Path, file2Path, joinColumn1, joinColumn2, timeColumn1, timeColumn2, statusColumn1, statusColumn2, typeColumn1, typeColumn2, savePath string, enableMapping1, enableMapping2 bool) (string, error) {
+	// 执行全连接（带预处理）
+	result, err := a.FullJoinFilesWithPreprocessing(file1Path, file2Path, joinColumn1, joinColumn2, timeColumn1, timeColumn2, statusColumn1, statusColumn2, typeColumn1, typeColumn2, enableMapping1, enableMapping2)
+	if err != nil {
+		return "", err
+	}
+
+	// 保存结果
+	if err := tool.SaveJoinResult(result, savePath); err != nil {
+		return "", fmt.Errorf("保存文件失败: %v", err)
+	}
+
+	return fmt.Sprintf("连接成功！结果已保存到: %s\n包含 %d 列，%d 行", savePath, len(result.Headers), len(result.Rows)), nil
+}
