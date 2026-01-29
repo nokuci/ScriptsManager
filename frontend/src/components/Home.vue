@@ -12,14 +12,17 @@
         <p>对比API和数据库的交易数据，进行全连接并生成核对结果</p>
       </div>
       
-      <!-- 未来可以添加更多功能卡片 -->
-      <!--
-      <div class="feature-card" @click="navigateToFeature2">
-        <div class="feature-icon">🔍</div>
-        <h2>功能2</h2>
-        <p>功能2的描述</p>
+      <div class="feature-card" @click="navigateToFileConverter">
+        <div class="feature-icon">🔄</div>
+        <h2>文件转换</h2>
+        <p>支持CSV和XLSX格式之间的转换，以及批量转换和文件合并</p>
       </div>
-      -->
+      
+      <div class="feature-card" @click="navigateToExchangeRateCalculator">
+        <div class="feature-icon">💰</div>
+        <h2>汇率计算</h2>
+        <p>根据交易时间和货币，计算实汇金额和汇率差</p>
+      </div>
     </div>
   </div>
 </template>
@@ -31,6 +34,14 @@ const router = useRouter()
 
 function navigateToApiDbCheck() {
   router.push('/api-db-check')
+}
+
+function navigateToFileConverter() {
+  router.push('/file-converter')
+}
+
+function navigateToExchangeRateCalculator() {
+  router.push('/exchange-rate-calculator')
 }
 </script>
 

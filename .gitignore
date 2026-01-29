@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Binaries for programs and plugins
 *.exe
 *.exe~
@@ -14,8 +13,10 @@
 
 # Dependency directories (remove the comment below to include it)
 # vendor/
-=======
 build/bin
 node_modules
 frontend/dist
->>>>>>> b6c1f88 (first commit)
+
+# 新增：忽略input文件夹和example文件夹
+input/
+example/

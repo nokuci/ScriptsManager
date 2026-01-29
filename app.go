@@ -301,3 +301,47 @@ func (a *App) FullJoinAndSaveWithPreprocessing(file1Path, file2Path, joinColumn1
 
 	return fmt.Sprintf("连接成功！结果已保存到: %s\n包含 %d 列，%d 行", savePath, len(result.Headers), len(result.Rows)), nil
 }
+
+// ConvertCsvToXlsx 将CSV文件转换为XLSX文件
+func (a *App) ConvertCsvToXlsx(csvPath, xlsxPath string) (string, error) {
+	if err := tool.ConvertCsvToXlsx(csvPath, xlsxPath); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("转换成功！文件已保存到: %s", xlsxPath), nil
+}
+
+// ConvertXlsxToCsv 将XLSX文件转换为CSV文件
+func (a *App) ConvertXlsxToCsv(xlsxPath, csvPath string) (string, error) {
+	if err := tool.ConvertXlsxToCsv(xlsxPath, csvPath); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("转换成功！文件已保存到: %s", csvPath), nil
+}
+
+// BatchConvertCsvToXlsx 批量将文件夹中的CSV文件转换为XLSX文件
+func (a *App) BatchConvertCsvToXlsx(inputFolder, outputFolder string) (string, error) {
+	return tool.BatchConvertCsvToXlsx(inputFolder, outputFolder)
+}
+
+// MergeCsvFiles 合并多个CSV文件为一个文件
+func (a *App) MergeCsvFiles(inputFiles []string, outputPath string) (string, error) {
+	return tool.MergeCsvFiles(inputFiles, outputPath)
+}
+
+// ConvertTimezone 将文件中的时间列从源时区转换为目标时区
+func (a *App) ConvertTimezone(inputFile, timeColumn, sourceTimezone, targetTimezone, outputPath string) (string, error) {
+	return tool.ConvertTimezone(inputFile, timeColumn, sourceTimezone, targetTimezone, outputPath)
+}
+
+// CalculateExchangeRate 计算汇率
+func (a *App) CalculateExchangeRate(
+	transactionFile, rateFile string,
+	transactionAmountField, transactionCurrencyField, transactionTimeField, billAmountField string,
+	rateDateColumn, outputPath string,
+) (*tool.CalculateExchangeRateResult, error) {
+	return tool.CalculateExchangeRate(
+		transactionFile, rateFile,
+		transactionAmountField, transactionCurrencyField, transactionTimeField, billAmountField,
+		rateDateColumn, outputPath,
+	)
+}
