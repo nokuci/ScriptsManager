@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -101,6 +102,9 @@ func tryReadCSVHeaders(file *os.File) ([]string, error) {
 		reader.LazyQuotes = true
 		reader.TrimLeadingSpace = true
 
+		// 自动检测分隔符
+		detectDelimiter(reader, file, enc.isUTF8, enc.decoder)
+
 		headers, err := reader.Read()
 		if err == nil && len(headers) > 0 {
 			// 验证读取的数据是否包含有效字符并且编码正确
@@ -150,12 +154,12 @@ func isValidContent(row []string) bool {
 		if cell == "" {
 			continue
 		}
-		
+
 		// 检查是否包含有效的 UTF-8 字符
 		if !utf8.ValidString(cell) {
 			return false
 		}
-		
+
 		// 检查是否包含可打印字符（包括中文）
 		hasValidChar := false
 		for _, r := range cell {
@@ -164,7 +168,7 @@ func isValidContent(row []string) bool {
 				break
 			}
 		}
-		
+
 		if hasValidChar {
 			return true
 		}
@@ -270,6 +274,9 @@ func tryReadCSVData(file *os.File) ([][]string, error) {
 		reader.LazyQuotes = true
 		reader.TrimLeadingSpace = true
 
+		// 自动检测分隔符
+		detectDelimiter(reader, file, enc.isUTF8, enc.decoder)
+
 		allRows, err := reader.ReadAll()
 		if err == nil && len(allRows) > 0 {
 			// 验证读取的数据是否包含有效字符并且编码正确
@@ -287,18 +294,56 @@ func tryReadCSVData(file *os.File) ([][]string, error) {
 	return nil, fmt.Errorf("无法使用任何编码读取CSV文件: %v", lastErr)
 }
 
-// readXLSXData 读取 XLSX 文件完整数据
-func readXLSXData(filePath string) (*FileData, error) {
+// GetXlsxSheetNames 获取 XLSX 文件中的所有工作表名称列表
+func GetXlsxSheetNames(filePath string) ([]string, error) {
 	f, err := excelize.OpenFile(filePath)
 	if err != nil {
 		return nil, fmt.Errorf("无法打开 XLSX 文件: %v", err)
 	}
 	defer f.Close()
 
-	// 获取第一个工作表
-	sheetName := f.GetSheetName(0)
-	if sheetName == "" {
+	// 获取所有工作表名称
+	sheetList := f.GetSheetList()
+	if len(sheetList) == 0 {
 		return nil, fmt.Errorf("XLSX 文件中没有工作表")
+	}
+
+	return sheetList, nil
+}
+
+// readXLSXData 读取 XLSX 文件完整数据
+func readXLSXData(filePath string) (*FileData, error) {
+	return readXLSXDataBySheet(filePath, "")
+}
+
+// readXLSXDataBySheet 读取 XLSX 文件指定工作表的数据
+// 如果 sheetName 为空，则读取第一个工作表
+func readXLSXDataBySheet(filePath string, sheetName string) (*FileData, error) {
+	f, err := excelize.OpenFile(filePath)
+	if err != nil {
+		return nil, fmt.Errorf("无法打开 XLSX 文件: %v", err)
+	}
+	defer f.Close()
+
+	// 如果未指定工作表名称，使用第一个工作表
+	if sheetName == "" {
+		sheetName = f.GetSheetName(0)
+		if sheetName == "" {
+			return nil, fmt.Errorf("XLSX 文件中没有工作表")
+		}
+	} else {
+		// 验证工作表是否存在
+		sheetList := f.GetSheetList()
+		found := false
+		for _, s := range sheetList {
+			if s == sheetName {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return nil, fmt.Errorf("工作表 '%s' 不存在，可用工作表: %v", sheetName, sheetList)
+		}
 	}
 
 	// 读取所有行
@@ -320,3 +365,108 @@ func readXLSXData(filePath string) (*FileData, error) {
 	}, nil
 }
 
+// detectDelimiter 自动检测CSV分隔符
+func detectDelimiter(reader *csv.Reader, file *os.File, isUTF8 bool, decoder transform.Transformer) {
+	// 保存当前位置
+	currentPos, err := file.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return
+	}
+
+	// 读取前几行样本（最多1KB）
+	sample := make([]byte, 1024)
+	n, _ := file.Read(sample)
+	sample = sample[:n]
+
+	// 重置文件指针
+	file.Seek(currentPos, io.SeekStart)
+
+	if n == 0 {
+		return
+	}
+
+	// 转换样本编码（如果需要）
+	sampleStr := string(sample)
+	if !isUTF8 && decoder != nil {
+		result, _, err := transform.Bytes(decoder, sample)
+		if err == nil {
+			sampleStr = string(result)
+		}
+	}
+
+	// 候选分隔符
+	delimiters := []rune{',', ';', '\t', '|'}
+
+	// 统计每个分隔符在每行中出现的次数
+	type delimScore struct {
+		delim       rune
+		avgCount    float64
+		consistency float64
+	}
+
+	var scores []delimScore
+
+	for _, delim := range delimiters {
+		lines := strings.Split(sampleStr, "\n")
+		if len(lines) < 2 {
+			continue
+		}
+
+		// 计算前几行的分隔符数量
+		counts := []int{}
+		for i := 0; i < len(lines) && i < 5; i++ {
+			line := strings.TrimSpace(lines[i])
+			if line == "" {
+				continue
+			}
+			count := strings.Count(line, string(delim))
+			if count > 0 {
+				counts = append(counts, count)
+			}
+		}
+
+		if len(counts) == 0 {
+			continue
+		}
+
+		// 计算平均值和一致性
+		sum := 0
+		for _, c := range counts {
+			sum += c
+		}
+		avg := float64(sum) / float64(len(counts))
+
+		// 计算方差（一致性指标）
+		variance := 0.0
+		for _, c := range counts {
+			variance += math.Pow(float64(c)-avg, 2)
+		}
+		variance /= float64(len(counts))
+
+		// 一致性越高（方差越小）越好
+		consistency := 1.0 / (1.0 + variance)
+
+		scores = append(scores, delimScore{
+			delim:       delim,
+			avgCount:    avg,
+			consistency: consistency,
+		})
+	}
+
+	// 选择最佳分隔符（优先选择一致性高且平均数量大于0的）
+	if len(scores) > 0 {
+		bestScore := scores[0]
+		for _, score := range scores[1:] {
+			// 优先考虑一致性，其次考虑平均数量
+			if score.consistency > bestScore.consistency ||
+				(score.consistency == bestScore.consistency && score.avgCount > bestScore.avgCount) {
+				bestScore = score
+			}
+		}
+
+		// 只有当平均数量大于0且一致性合理时才更改分隔符
+		if bestScore.avgCount > 0 && bestScore.consistency > 0.5 {
+			reader.Comma = bestScore.delim
+		}
+	}
+}

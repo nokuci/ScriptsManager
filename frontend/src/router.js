@@ -8,6 +8,8 @@ import BatchCsvToXlsx from './components/BatchCsvToXlsx.vue'
 import MergeCsv from './components/MergeCsv.vue'
 import TimezoneConverter from './components/TimezoneConverter.vue'
 import ExchangeRateCalculator from './components/ExchangeRateCalculator.vue'
+import TransactionStatistics from './components/TransactionStatistics.vue'
+import DataAnalysis from './components/DataAnalysis.vue'
 
 const routes = [
   {
@@ -54,6 +56,16 @@ const routes = [
     path: '/exchange-rate-calculator',
     name: 'ExchangeRateCalculator',
     component: ExchangeRateCalculator
+  },
+  {
+    path: '/transaction-statistics',
+    name: 'TransactionStatistics',
+    component: TransactionStatistics
+  },
+  {
+    path: '/data-analysis',
+    name: 'DataAnalysis',
+    component: DataAnalysis
   }
 ]
 

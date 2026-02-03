@@ -67,7 +67,8 @@ func saveXLSXResult(result *JoinResult, filePath string) error {
 
 	// 写入表头
 	for i, header := range result.Headers {
-		cell := fmt.Sprintf("%c1", 'A'+i)
+		col := getExcelColumnName(i)
+		cell := fmt.Sprintf("%s1", col)
 		if err := f.SetCellValue(sheetName, cell, header); err != nil {
 			return fmt.Errorf("写入表头失败: %v", err)
 		}
@@ -76,7 +77,8 @@ func saveXLSXResult(result *JoinResult, filePath string) error {
 	// 写入数据行
 	for rowIdx, row := range result.Rows {
 		for colIdx, value := range row {
-			cell := fmt.Sprintf("%c%d", 'A'+colIdx, rowIdx+2)
+			col := getExcelColumnName(colIdx)
+			cell := fmt.Sprintf("%s%d", col, rowIdx+2)
 			if err := f.SetCellValue(sheetName, cell, value); err != nil {
 				return fmt.Errorf("写入数据失败: %v", err)
 			}

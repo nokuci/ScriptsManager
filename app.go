@@ -59,6 +59,17 @@ func (a *App) OpenFileDialog() (string, error) {
 	return selection, nil
 }
 
+// OpenDirectoryDialog 打开文件夹选择对话框
+func (a *App) OpenDirectoryDialog() (string, error) {
+	selection, err := runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "选择文件夹",
+	})
+	if err != nil {
+		return "", err
+	}
+	return selection, nil
+}
+
 // SaveFileDialog 打开文件保存对话框
 func (a *App) SaveFileDialog(defaultName string) (string, error) {
 	selection, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
@@ -310,9 +321,15 @@ func (a *App) ConvertCsvToXlsx(csvPath, xlsxPath string) (string, error) {
 	return fmt.Sprintf("转换成功！文件已保存到: %s", xlsxPath), nil
 }
 
+// GetXlsxSheetNames 获取 XLSX 文件中的所有工作表名称
+func (a *App) GetXlsxSheetNames(xlsxPath string) ([]string, error) {
+	return tool.GetXlsxSheetNames(xlsxPath)
+}
+
 // ConvertXlsxToCsv 将XLSX文件转换为CSV文件
-func (a *App) ConvertXlsxToCsv(xlsxPath, csvPath string) (string, error) {
-	if err := tool.ConvertXlsxToCsv(xlsxPath, csvPath); err != nil {
+// sheetName: 要转换的工作表名称，如果为空则转换第一个工作表
+func (a *App) ConvertXlsxToCsv(xlsxPath, csvPath string, sheetName string) (string, error) {
+	if err := tool.ConvertXlsxToCsv(xlsxPath, csvPath, sheetName); err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("转换成功！文件已保存到: %s", csvPath), nil
@@ -326,6 +343,11 @@ func (a *App) BatchConvertCsvToXlsx(inputFolder, outputFolder string) (string, e
 // MergeCsvFiles 合并多个CSV文件为一个文件
 func (a *App) MergeCsvFiles(inputFiles []string, outputPath string) (string, error) {
 	return tool.MergeCsvFiles(inputFiles, outputPath)
+}
+
+// MergeCsvFilesFromFolder 合并指定文件夹内所有CSV文件为一个文件
+func (a *App) MergeCsvFilesFromFolder(folderPath, outputPath string) (string, error) {
+	return tool.MergeCsvFilesFromFolder(folderPath, outputPath)
 }
 
 // ConvertTimezone 将文件中的时间列从源时区转换为目标时区
@@ -344,4 +366,57 @@ func (a *App) CalculateExchangeRate(
 		transactionAmountField, transactionCurrencyField, transactionTimeField, billAmountField,
 		rateDateColumn, outputPath,
 	)
+}
+
+// CalculateTransactionStatistics 计算交易统计
+func (a *App) CalculateTransactionStatistics(
+	transactionFile string,
+	amountField, typeField, statusField, emailField, timeField string,
+	excludeStatuses, includeTypes []string,
+	amountRangesJSON string,
+	groupBy string,
+) (*tool.CalculateTransactionStatisticsResult, error) {
+	return tool.CalculateTransactionStatistics(
+		transactionFile,
+		amountField, typeField, statusField, emailField, timeField,
+		excludeStatuses, includeTypes,
+		amountRangesJSON,
+		groupBy,
+	)
+}
+
+// ExportStatisticsResult 导出统计结果
+func (a *App) ExportStatisticsResult(results []tool.StatisticsItem, outputPath string) error {
+	return tool.ExportStatisticsResult(results, outputPath)
+}
+
+// ExportPivotedStatisticsResult 导出透视后的统计结果
+func (a *App) ExportPivotedStatisticsResult(fileData *tool.FileData, outputPath string) error {
+	return tool.SaveFileData(fileData, outputPath)
+}
+
+// ExportMultiTableStatisticsResult 导出多个表的统计结果
+func (a *App) ExportMultiTableStatisticsResult(tablesData map[string]tool.FileData, outputPath string) error {
+	// 转换map[string]tool.FileData为map[string]*tool.FileData
+	tablesDataPtr := make(map[string]*tool.FileData)
+	for k, v := range tablesData {
+		// 创建副本以避免引用问题
+		headers := make([]string, len(v.Headers))
+		copy(headers, v.Headers)
+		rows := make([][]string, len(v.Rows))
+		for i, row := range v.Rows {
+			rows[i] = make([]string, len(row))
+			copy(rows[i], row)
+		}
+		tablesDataPtr[k] = &tool.FileData{
+			Headers: headers,
+			Rows:    rows,
+		}
+	}
+	return tool.SaveMultiTableData(tablesDataPtr, outputPath)
+}
+
+// SaveBase64Image 保存base64编码的图片
+func (a *App) SaveBase64Image(base64Data, filePath string) error {
+	return tool.SaveBase64Image(base64Data, filePath)
 }

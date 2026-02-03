@@ -10,6 +10,10 @@ export function CalculateExchangeRate(arg1, arg2, arg3, arg4, arg5, arg6, arg7, 
   return window['go']['main']['App']['CalculateExchangeRate'](arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8);
 }
 
+export function CalculateTransactionStatistics(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10) {
+  return window['go']['main']['App']['CalculateTransactionStatistics'](arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10);
+}
+
 export function ConvertCsvToXlsx(arg1, arg2) {
   return window['go']['main']['App']['ConvertCsvToXlsx'](arg1, arg2);
 }
@@ -18,8 +22,20 @@ export function ConvertTimezone(arg1, arg2, arg3, arg4, arg5) {
   return window['go']['main']['App']['ConvertTimezone'](arg1, arg2, arg3, arg4, arg5);
 }
 
-export function ConvertXlsxToCsv(arg1, arg2) {
-  return window['go']['main']['App']['ConvertXlsxToCsv'](arg1, arg2);
+export function ConvertXlsxToCsv(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ConvertXlsxToCsv'](arg1, arg2, arg3);
+}
+
+export function ExportMultiTableStatisticsResult(arg1, arg2) {
+  return window['go']['main']['App']['ExportMultiTableStatisticsResult'](arg1, arg2);
+}
+
+export function ExportPivotedStatisticsResult(arg1, arg2) {
+  return window['go']['main']['App']['ExportPivotedStatisticsResult'](arg1, arg2);
+}
+
+export function ExportStatisticsResult(arg1, arg2) {
+  return window['go']['main']['App']['ExportStatisticsResult'](arg1, arg2);
 }
 
 export function FullJoinAndSave(arg1, arg2, arg3, arg4, arg5) {
@@ -46,12 +62,24 @@ export function FullJoinFilesWithTimeConversion(arg1, arg2, arg3, arg4, arg5, ar
   return window['go']['main']['App']['FullJoinFilesWithTimeConversion'](arg1, arg2, arg3, arg4, arg5, arg6);
 }
 
+export function GetXlsxSheetNames(arg1) {
+  return window['go']['main']['App']['GetXlsxSheetNames'](arg1);
+}
+
 export function Greet(arg1) {
   return window['go']['main']['App']['Greet'](arg1);
 }
 
 export function MergeCsvFiles(arg1, arg2) {
   return window['go']['main']['App']['MergeCsvFiles'](arg1, arg2);
+}
+
+export function MergeCsvFilesFromFolder(arg1, arg2) {
+  return window['go']['main']['App']['MergeCsvFilesFromFolder'](arg1, arg2);
+}
+
+export function OpenDirectoryDialog() {
+  return window['go']['main']['App']['OpenDirectoryDialog']();
 }
 
 export function OpenFileDialog() {
@@ -68,6 +96,10 @@ export function ReadFileData(arg1) {
 
 export function ReadFileHeaders(arg1) {
   return window['go']['main']['App']['ReadFileHeaders'](arg1);
+}
+
+export function SaveBase64Image(arg1, arg2) {
+  return window['go']['main']['App']['SaveBase64Image'](arg1, arg2);
 }
 
 export function SaveFileDialog(arg1) {

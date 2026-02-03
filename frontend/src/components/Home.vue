@@ -23,6 +23,18 @@
         <h2>汇率计算</h2>
         <p>根据交易时间和货币，计算实汇金额和汇率差</p>
       </div>
+      
+      <div class="feature-card" @click="navigateToTransactionStatistics">
+        <div class="feature-icon">📈</div>
+        <h2>交易统计</h2>
+        <p>按类型和金额范围统计交易记录，支持多维度分组分析</p>
+      </div>
+      
+      <div class="feature-card" @click="navigateToDataAnalysis">
+        <div class="feature-icon">📊</div>
+        <h2>数据分析</h2>
+        <p>统计退款率、失败率、异常交易率等指标的分布情况，使用饼图展示</p>
+      </div>
     </div>
   </div>
 </template>
@@ -42,6 +54,14 @@ function navigateToFileConverter() {
 
 function navigateToExchangeRateCalculator() {
   router.push('/exchange-rate-calculator')
+}
+
+function navigateToTransactionStatistics() {
+  router.push('/transaction-statistics')
+}
+
+function navigateToDataAnalysis() {
+  router.push('/data-analysis')
 }
 </script>
 

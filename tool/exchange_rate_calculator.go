@@ -30,24 +30,24 @@ func CalculateExchangeRate(
 	rateDateColumn, outputPath string,
 ) (*CalculateExchangeRateResult, error) {
 	var logs []string
-	
+
 	logMsg := "[INFO] 开始汇率计算..."
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
-	
+
 	logMsg = fmt.Sprintf("[INFO] 交易文件: %s", transactionFile)
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
-	
+
 	logMsg = fmt.Sprintf("[INFO] 汇率文件: %s", rateFile)
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
-	
+
 	// 读取汇率文件
 	logMsg = "[INFO] 正在读取汇率文件..."
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
-	
+
 	rateMap, err := loadExchangeRates(rateFile, rateDateColumn, &logs)
 	if err != nil {
 		logMsg = fmt.Sprintf("[ERROR] 读取汇率文件失败: %v", err)
@@ -55,11 +55,11 @@ func CalculateExchangeRate(
 		log.Println(logMsg)
 		return &CalculateExchangeRateResult{Message: "", Logs: logs}, fmt.Errorf("读取汇率文件失败: %v", err)
 	}
-	
+
 	logMsg = fmt.Sprintf("[INFO] 成功加载 %d 天的汇率数据", len(rateMap))
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
-	
+
 	// 显示汇率文件中的币种
 	if len(rateMap) > 0 {
 		for date, currencies := range rateMap {
@@ -78,11 +78,11 @@ func CalculateExchangeRate(
 	logMsg = "[INFO] 正在读取交易文件..."
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
-	
+
 	transactions, headers, err := loadTransactionsForExchangeRate(
 		transactionFile,
-		transactionCurrencyField,  // 交易货币字段
-		transactionAmountField,    // 交易金额字段
+		transactionCurrencyField, // 交易货币字段
+		transactionAmountField,   // 交易金额字段
 		transactionTimeField,
 		billAmountField,
 		&logs,
@@ -93,7 +93,7 @@ func CalculateExchangeRate(
 		log.Println(logMsg)
 		return &CalculateExchangeRateResult{Message: "", Logs: logs}, fmt.Errorf("读取交易文件失败: %v", err)
 	}
-	
+
 	logMsg = fmt.Sprintf("[INFO] 成功加载 %d 条交易记录", len(transactions))
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
@@ -102,11 +102,11 @@ func CalculateExchangeRate(
 	logMsg = "[INFO] 开始处理交易记录..."
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
-	
+
 	processedCount := 0
 	failedCount := 0
 	var failedReasons []string
-	
+
 	for i := range transactions {
 		tx := &transactions[i]
 
@@ -134,13 +134,13 @@ func CalculateExchangeRate(
 		tx.ActualAmount = tx.TransactionAmount * rate
 		tx.Difference = tx.BillAmount - tx.ActualAmount
 		processedCount++
-		
+
 		if processedCount <= 3 { // 显示前3个成功案例
-			logs = append(logs, fmt.Sprintf("[INFO] 第%d行处理成功: 金额=%s %s, 时间=%s, 汇率=%.6f, 实汇金额=%.6f, 汇率差=%.6f", 
+			logs = append(logs, fmt.Sprintf("[INFO] 第%d行处理成功: 金额=%s %s, 时间=%s, 汇率=%.6f, 实汇金额=%.6f, 汇率差=%.6f",
 				i+2, fmt.Sprintf("%.2f", tx.TransactionAmount), tx.TransactionCurrency, tx.TransactionTime, rate, tx.ActualAmount, tx.Difference))
 		}
 	}
-	
+
 	// 记录失败原因
 	if len(failedReasons) > 0 {
 		logMsg = "[WARN] 处理失败案例（前5个）:"
@@ -151,7 +151,7 @@ func CalculateExchangeRate(
 			log.Println(fmt.Sprintf("[WARN]   %s", reason))
 		}
 	}
-	
+
 	logMsg = fmt.Sprintf("[INFO] 处理完成: 成功=%d, 失败=%d", processedCount, failedCount)
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
@@ -184,7 +184,7 @@ func CalculateExchangeRate(
 	logMsg = fmt.Sprintf("[INFO] 正在保存结果文件到: %s", outputPath)
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
-	
+
 	ext := strings.ToLower(filepath.Ext(outputPath))
 	switch ext {
 	case ".csv":
@@ -210,13 +210,13 @@ func CalculateExchangeRate(
 			return &CalculateExchangeRateResult{Message: "", Logs: logs}, fmt.Errorf("保存文件失败: %v", err)
 		}
 	}
-	
+
 	logMsg = fmt.Sprintf("[INFO] 文件已保存到: %s", outputPath)
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
-	
+
 	successRate := float64(processedCount) / float64(processedCount+failedCount) * 100
-	logMsg = fmt.Sprintf("[INFO] 处理完成！成功: %d 条, 失败: %d 条, 成功率: %.2f%%", 
+	logMsg = fmt.Sprintf("[INFO] 处理完成！成功: %d 条, 失败: %d 条, 成功率: %.2f%%",
 		processedCount, failedCount, successRate)
 	logs = append(logs, logMsg)
 	log.Println(logMsg)
@@ -229,7 +229,7 @@ func CalculateExchangeRate(
 		failedCount,
 		float64(processedCount)/float64(processedCount+failedCount)*100,
 	)
-	
+
 	return &CalculateExchangeRateResult{Message: message, Logs: logs}, nil
 }
 
@@ -239,8 +239,8 @@ type ExchangeRateTransaction struct {
 	TransactionAmount   float64
 	TransactionTime     string
 	BillAmount          float64
-	ActualAmount        float64 // 实汇金额
-	Difference          float64 // 汇率差
+	ActualAmount        float64  // 实汇金额
+	Difference          float64  // 汇率差
 	OriginalRow         []string // 原始行数据
 }
 
@@ -253,7 +253,7 @@ func loadExchangeRates(filename, dateColumn string, logs *[]string) (ExchangeRat
 	logMsg := fmt.Sprintf("[INFO] 正在读取文件: %s", filename)
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
-	
+
 	data, err := ReadFileData(filename)
 	if err != nil {
 		logMsg = fmt.Sprintf("[ERROR] 读取文件失败: %v", err)
@@ -265,7 +265,7 @@ func loadExchangeRates(filename, dateColumn string, logs *[]string) (ExchangeRat
 	logMsg = fmt.Sprintf("[INFO] 汇率文件表头: %v", data.Headers)
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
-	
+
 	logMsg = fmt.Sprintf("[INFO] 汇率文件数据行数: %d", len(data.Rows))
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
@@ -291,11 +291,11 @@ func loadExchangeRates(filename, dateColumn string, logs *[]string) (ExchangeRat
 		log.Println(logMsg)
 		return nil, fmt.Errorf("未找到日期列 '%s'", dateColumn)
 	}
-	
+
 	logMsg = fmt.Sprintf("[INFO] 找到日期列 '%s' (索引: %d)", dateColumn, dateColIndex)
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
-	
+
 	logMsg = fmt.Sprintf("[INFO] 找到 %d 个币种列: %v", len(currencyCols), getMapValues(currencyCols))
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
@@ -320,7 +320,7 @@ func loadExchangeRates(filename, dateColumn string, logs *[]string) (ExchangeRat
 			}
 			continue
 		}
-		
+
 		date, err := parseDate(dateStr)
 		if err != nil {
 			if rowIdx < 3 {
@@ -355,7 +355,7 @@ func loadExchangeRates(filename, dateColumn string, logs *[]string) (ExchangeRat
 			}
 		}
 	}
-	
+
 	logMsg = fmt.Sprintf("[INFO] 成功解析 %d 天的汇率数据", parsedCount)
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
@@ -382,7 +382,7 @@ func loadTransactionsForExchangeRate(
 	logMsg := fmt.Sprintf("[INFO] 正在读取交易文件: %s", filename)
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
-	
+
 	data, err := ReadFileData(filename)
 	if err != nil {
 		logMsg = fmt.Sprintf("[ERROR] 读取交易文件失败: %v", err)
@@ -394,7 +394,7 @@ func loadTransactionsForExchangeRate(
 	logMsg = fmt.Sprintf("[INFO] 交易文件表头: %v", data.Headers)
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
-	
+
 	logMsg = fmt.Sprintf("[INFO] 交易文件数据行数: %d", len(data.Rows))
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
@@ -442,8 +442,8 @@ func loadTransactionsForExchangeRate(
 		log.Println(logMsg)
 		return nil, nil, fmt.Errorf("未找到账单金额字段 '%s'", billAmountField)
 	}
-	
-	logMsg = fmt.Sprintf("[INFO] 字段映射: 交易货币=%s(索引%d), 交易金额=%s(索引%d), 交易时间=%s(索引%d), 账单金额=%s(索引%d)", 
+
+	logMsg = fmt.Sprintf("[INFO] 字段映射: 交易货币=%s(索引%d), 交易金额=%s(索引%d), 交易时间=%s(索引%d), 账单金额=%s(索引%d)",
 		currencyField, currencyIdx, amountField, amountIdx, timeField, timeIdx, billAmountField, billAmountIdx)
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
@@ -453,7 +453,7 @@ func loadTransactionsForExchangeRate(
 	skippedCount := 0
 	amountParseFailCount := 0
 	billAmountParseFailCount := 0
-	
+
 	for rowIdx, row := range data.Rows {
 		if len(row) <= max(currencyIdx, amountIdx, timeIdx, billAmountIdx) {
 			skippedCount++
@@ -483,7 +483,7 @@ func loadTransactionsForExchangeRate(
 			}
 			continue
 		}
-		
+
 		amount, err := strconv.ParseFloat(amountStr, 64)
 		if err != nil {
 			skippedCount++
@@ -509,7 +509,7 @@ func loadTransactionsForExchangeRate(
 			}
 			continue
 		}
-		
+
 		billAmount, err := strconv.ParseFloat(billAmountStr, 64)
 		if err != nil {
 			skippedCount++
@@ -525,13 +525,13 @@ func loadTransactionsForExchangeRate(
 
 		transactions = append(transactions, tx)
 	}
-	
+
 	// 输出详细的统计信息
 	if skippedCount > 0 {
 		logMsg := fmt.Sprintf("[WARN] 跳过了 %d 行无效数据 (交易金额解析失败: %d, 账单金额解析失败: %d)", skippedCount, amountParseFailCount, billAmountParseFailCount)
 		*logs = append(*logs, logMsg)
 		log.Println(logMsg)
-		
+
 		// 如果所有数据都被跳过，给出提示
 		if len(transactions) == 0 && len(data.Rows) > 0 {
 			logMsg = fmt.Sprintf("[ERROR] 所有数据行都被跳过！请检查字段映射是否正确。")
@@ -578,6 +578,21 @@ func parseDate(dateStr string) (time.Time, error) {
 	dateStr = strings.TrimSpace(dateStr)
 	if dateStr == "" {
 		return time.Time{}, fmt.Errorf("日期字符串为空")
+	}
+
+	// 优先处理类似 "01-01-26" 这种短日期格式（两位年）
+	// 约定为 MM-DD-YY（常见于 Excel/英文环境），其中 YY 表示 2000+YY 的年份
+	// 示例: 01-07-26 -> 2026-01-07
+	if len(dateStr) == 8 && strings.Count(dateStr, "-") == 2 {
+		var mm, dd, yy int
+		// 按 MM-DD-YY 解析
+		if n, err := fmt.Sscanf(dateStr, "%02d-%02d-%02d", &mm, &dd, &yy); err == nil && n == 3 {
+			// 简单校验月份/日期范围
+			if mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31 {
+				year := 2000 + yy
+				return time.Date(year, time.Month(mm), dd, 0, 0, 0, 0, time.UTC), nil
+			}
+		}
 	}
 
 	// 尝试多种日期格式

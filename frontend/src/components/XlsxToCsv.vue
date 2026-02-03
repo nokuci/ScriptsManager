@@ -25,6 +25,20 @@
         </div>
       </div>
 
+      <div class="form-group" v-if="data.sheetNames.length > 0">
+        <label>选择工作表</label>
+        <select 
+          v-model="data.selectedSheet" 
+          class="sheet-select"
+          :disabled="data.loading"
+        >
+          <option v-for="sheet in data.sheetNames" :key="sheet" :value="sheet">
+            {{ sheet }}
+          </option>
+        </select>
+        <small class="hint">检测到 {{ data.sheetNames.length }} 个工作表，请选择要转换的工作表</small>
+      </div>
+
       <div class="form-group">
         <label>输出路径</label>
         <div class="file-input-group">
@@ -58,7 +72,7 @@
 <script setup>
 import { reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { OpenFileDialog, SaveFileDialog, ConvertXlsxToCsv } from '../../wailsjs/go/main/App'
+import { OpenFileDialog, SaveFileDialog, ConvertXlsxToCsv, GetXlsxSheetNames } from '../../wailsjs/go/main/App'
 
 const router = useRouter()
 
@@ -67,7 +81,10 @@ const data = reactive({
   outputPath: '',
   loading: false,
   error: '',
-  successMessage: ''
+  successMessage: '',
+  sheetNames: [],
+  selectedSheet: '',
+  detectingSheets: false
 })
 
 function goBack() {
@@ -79,6 +96,10 @@ async function selectInputFile() {
     const result = await OpenFileDialog()
     if (result) {
       data.inputFile = result
+      data.sheetNames = []
+      data.selectedSheet = ''
+      data.error = ''
+      
       // 如果输出路径为空，自动设置默认路径
       if (!data.outputPath) {
         const pathParts = result.split(/[/\\]/)
@@ -87,10 +108,32 @@ async function selectInputFile() {
         const dir = result.substring(0, result.lastIndexOf(pathParts[pathParts.length - 1]))
         data.outputPath = dir + baseName + '.csv'
       }
-      data.error = ''
+      
+      // 检测是否是 XLSX 文件，如果是则获取工作表列表
+      if (/\.xlsx?$/i.test(result)) {
+        await detectSheetNames(result)
+      }
     }
   } catch (err) {
     data.error = `选择文件失败: ${err.message}`
+  }
+}
+
+async function detectSheetNames(filePath) {
+  data.detectingSheets = true
+  try {
+    const sheets = await GetXlsxSheetNames(filePath)
+    data.sheetNames = sheets
+    if (sheets.length > 0) {
+      data.selectedSheet = sheets[0] // 默认选择第一个工作表
+    }
+  } catch (err) {
+    // 如果获取工作表列表失败，不影响转换（将使用第一个工作表）
+    console.warn('获取工作表列表失败:', err)
+    data.sheetNames = []
+    data.selectedSheet = ''
+  } finally {
+    data.detectingSheets = false
   }
 }
 
@@ -115,6 +158,12 @@ async function convertFile() {
     return
   }
 
+  // 如果是 XLSX 文件且有多个工作表，但没有选择工作表
+  if (/\.xlsx?$/i.test(data.inputFile) && data.sheetNames.length > 0 && !data.selectedSheet) {
+    data.error = '请先选择要转换的工作表'
+    return
+  }
+
   data.loading = true
   data.error = ''
   data.successMessage = ''
@@ -130,7 +179,9 @@ async function convertFile() {
       outputPath = dir + baseName + '.csv'
     }
 
-    const message = await ConvertXlsxToCsv(data.inputFile, outputPath)
+    // 传递选中的工作表名称（如果是 XLSX 文件）
+    const sheetName = /\.xlsx?$/i.test(data.inputFile) ? data.selectedSheet : ''
+    const message = await ConvertXlsxToCsv(data.inputFile, outputPath, sheetName)
     data.successMessage = message
   } catch (err) {
     data.error = `转换失败: ${err.message}`
@@ -287,6 +338,27 @@ h2 {
 
 .btn-convert:hover:not(:disabled) {
   background-color: #7B1FA2;
+}
+
+.sheet-select {
+  width: 100%;
+  padding: 0.75rem;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sheet-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sheet-select option {
+  background-color: #2a3a4f;
+  color: #fff;
 }
 
 .action-buttons {

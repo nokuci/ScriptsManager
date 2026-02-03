@@ -6,11 +6,19 @@ export function BatchConvertCsvToXlsx(arg1:string,arg2:string):Promise<string>;
 
 export function CalculateExchangeRate(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:string,arg7:string,arg8:string):Promise<tool.CalculateExchangeRateResult>;
 
+export function CalculateTransactionStatistics(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:string,arg7:Array<string>,arg8:Array<string>,arg9:string,arg10:string):Promise<tool.CalculateTransactionStatisticsResult>;
+
 export function ConvertCsvToXlsx(arg1:string,arg2:string):Promise<string>;
 
 export function ConvertTimezone(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<string>;
 
-export function ConvertXlsxToCsv(arg1:string,arg2:string):Promise<string>;
+export function ConvertXlsxToCsv(arg1:string,arg2:string,arg3:string):Promise<string>;
+
+export function ExportMultiTableStatisticsResult(arg1:Record<string, tool.FileData>,arg2:string):Promise<void>;
+
+export function ExportPivotedStatisticsResult(arg1:tool.FileData,arg2:string):Promise<void>;
+
+export function ExportStatisticsResult(arg1:Array<tool.StatisticsItem>,arg2:string):Promise<void>;
 
 export function FullJoinAndSave(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<string>;
 
@@ -24,9 +32,15 @@ export function FullJoinFilesWithPreprocessing(arg1:string,arg2:string,arg3:stri
 
 export function FullJoinFilesWithTimeConversion(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:string):Promise<tool.JoinResult>;
 
+export function GetXlsxSheetNames(arg1:string):Promise<Array<string>>;
+
 export function Greet(arg1:string):Promise<string>;
 
 export function MergeCsvFiles(arg1:Array<string>,arg2:string):Promise<string>;
+
+export function MergeCsvFilesFromFolder(arg1:string,arg2:string):Promise<string>;
+
+export function OpenDirectoryDialog():Promise<string>;
 
 export function OpenFileDialog():Promise<string>;
 
@@ -35,6 +49,8 @@ export function PrepareFilesForJoin(arg1:string,arg2:string,arg3:string,arg4:str
 export function ReadFileData(arg1:string):Promise<tool.FileData>;
 
 export function ReadFileHeaders(arg1:string):Promise<Array<string>>;
+
+export function SaveBase64Image(arg1:string,arg2:string):Promise<void>;
 
 export function SaveFileDialog(arg1:string):Promise<string>;
 

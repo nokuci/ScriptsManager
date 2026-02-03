@@ -9,8 +9,29 @@
     <div class="success-message" v-if="data.successMessage">{{ data.successMessage }}</div>
 
     <div class="form-section">
+      <div class="form-group mode-group">
+        <label>方式一：选择文件夹</label>
+        <p class="mode-hint">自动合并该文件夹内所有 CSV 文件（按文件名排序）</p>
+        <div class="file-input-group">
+          <input 
+            type="text" 
+            v-model="data.folderPath" 
+            placeholder="选择包含 CSV 的文件夹"
+            class="file-input"
+            :disabled="data.loading"
+          />
+          <button class="btn btn-secondary" @click="selectFolder" :disabled="data.loading">
+            选择文件夹
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group mode-divider">
+        <span class="divider-text">或</span>
+      </div>
+
       <div class="form-group">
-        <label>输入文件列表</label>
+        <label>方式二：添加多个文件</label>
         <div class="file-list">
           <div v-for="(file, index) in data.inputFiles" :key="index" class="file-item">
             <input 
@@ -66,7 +87,7 @@
         <button 
           class="btn btn-convert" 
           @click="mergeFiles" 
-          :disabled="data.loading || data.inputFiles.length === 0 || !data.outputPath"
+          :disabled="data.loading || !canMerge()"
         >
           {{ data.loading ? '合并中...' : '开始合并' }}
         </button>
@@ -78,11 +99,12 @@
 <script setup>
 import { reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { OpenFileDialog, SaveFileDialog, MergeCsvFiles } from '../../wailsjs/go/main/App'
+import { OpenFileDialog, OpenDirectoryDialog, SaveFileDialog, MergeCsvFiles, MergeCsvFilesFromFolder } from '../../wailsjs/go/main/App'
 
 const router = useRouter()
 
 const data = reactive({
+  folderPath: '',
   inputFiles: [''],
   outputPath: '',
   loading: false,
@@ -104,11 +126,41 @@ function removeFile(index) {
   }
 }
 
+// 从路径取所在目录（用于默认输出路径）
+function getDir(pathStr) {
+  const s = pathStr.replace(/[/\\]+$/, '')
+  const sep = pathStr.includes('\\') ? '\\' : '/'
+  const idx = Math.max(s.lastIndexOf('\\'), s.lastIndexOf('/'))
+  if (idx <= 0) return s || pathStr
+  return s.substring(0, idx)
+}
+
+// 默认输出路径：输入路径下的 merged.csv
+function defaultOutputPath(dirPath) {
+  const s = (dirPath || '').replace(/[/\\]+$/, '')
+  const sep = (dirPath || '').includes('\\') ? '\\' : '/'
+  return (s || dirPath) + sep + 'merged.csv'
+}
+
+async function selectFolder() {
+  try {
+    const result = await OpenDirectoryDialog()
+    if (result) {
+      data.folderPath = result
+      data.outputPath = defaultOutputPath(result)
+      data.error = ''
+    }
+  } catch (err) {
+    data.error = `选择文件夹失败: ${err.message}`
+  }
+}
+
 async function selectFile(index) {
   try {
     const result = await OpenFileDialog()
     if (result) {
       data.inputFiles[index] = result
+      data.outputPath = defaultOutputPath(getDir(result))
       data.error = ''
     }
   } catch (err) {
@@ -128,17 +180,36 @@ async function selectOutputPath() {
   }
 }
 
+function canMerge() {
+  const hasFolder = data.folderPath.trim() !== ''
+  const validFiles = data.inputFiles.filter(f => f.trim() !== '')
+  const hasFiles = validFiles.length > 0
+  return hasFolder || hasFiles
+}
+
 async function mergeFiles() {
-  // 过滤掉空文件路径
-  const validFiles = data.inputFiles.filter(file => file.trim() !== '')
-  
-  if (validFiles.length === 0) {
-    data.error = '请至少选择一个文件'
+  const hasFolder = data.folderPath.trim() !== ''
+  const validFiles = data.inputFiles.filter(f => f.trim() !== '')
+
+  // 输出路径为空时，默认使用输入路径下的 merged.csv
+  if (!data.outputPath.trim()) {
+    if (hasFolder) {
+      data.outputPath = defaultOutputPath(data.folderPath.trim())
+    } else if (validFiles.length > 0) {
+      data.outputPath = defaultOutputPath(getDir(validFiles[0]))
+    }
+  }
+  if (!data.outputPath.trim()) {
+    data.error = '请选择输出路径'
     return
   }
 
-  if (!data.outputPath) {
-    data.error = '请选择输出路径'
+  if (hasFolder && validFiles.length > 0) {
+    data.error = '请只选择一种方式：要么选择文件夹，要么添加多个文件，不要同时使用'
+    return
+  }
+  if (!hasFolder && validFiles.length === 0) {
+    data.error = '请选择文件夹或至少添加一个文件'
     return
   }
 
@@ -147,7 +218,12 @@ async function mergeFiles() {
   data.successMessage = ''
 
   try {
-    const message = await MergeCsvFiles(validFiles, data.outputPath)
+    let message
+    if (hasFolder) {
+      message = await MergeCsvFilesFromFolder(data.folderPath.trim(), data.outputPath)
+    } else {
+      message = await MergeCsvFiles(validFiles, data.outputPath)
+    }
     data.successMessage = message
   } catch (err) {
     data.error = `合并失败: ${err.message}`
@@ -229,6 +305,22 @@ h2 {
   color: #fff;
   margin-bottom: 0.5rem;
   font-weight: 500;
+}
+
+.mode-hint {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  margin: 0 0 0.5rem 0;
+}
+
+.mode-divider {
+  margin: 1rem 0;
+  text-align: center;
+}
+
+.divider-text {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
 }
 
 .file-list {
