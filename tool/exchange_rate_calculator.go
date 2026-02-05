@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"interlace-webhook-check/tool/common"
 )
 
 // CalculateExchangeRateResult 汇率计算结果
@@ -175,7 +177,7 @@ func CalculateExchangeRate(
 	}
 
 	// 创建新的FileData
-	newData := &FileData{
+	newData := &common.FileData{
 		Headers: newHeaders,
 		Rows:    newRows,
 	}
@@ -188,14 +190,14 @@ func CalculateExchangeRate(
 	ext := strings.ToLower(filepath.Ext(outputPath))
 	switch ext {
 	case ".csv":
-		if err := SaveFileDataAsCsv(newData, outputPath); err != nil {
+		if err := common.SaveFileDataAsCsv(newData, outputPath); err != nil {
 			logMsg = fmt.Sprintf("[ERROR] 保存CSV文件失败: %v", err)
 			logs = append(logs, logMsg)
 			log.Println(logMsg)
 			return &CalculateExchangeRateResult{Message: "", Logs: logs}, fmt.Errorf("保存CSV文件失败: %v", err)
 		}
 	case ".xlsx":
-		if err := SaveFileDataAsXlsx(newData, outputPath); err != nil {
+		if err := common.SaveFileDataAsXlsx(newData, outputPath); err != nil {
 			logMsg = fmt.Sprintf("[ERROR] 保存XLSX文件失败: %v", err)
 			logs = append(logs, logMsg)
 			log.Println(logMsg)
@@ -203,7 +205,7 @@ func CalculateExchangeRate(
 		}
 	default:
 		// 默认保存为CSV
-		if err := SaveFileDataAsCsv(newData, outputPath); err != nil {
+		if err := common.SaveFileDataAsCsv(newData, outputPath); err != nil {
 			logMsg = fmt.Sprintf("[ERROR] 保存文件失败: %v", err)
 			logs = append(logs, logMsg)
 			log.Println(logMsg)
@@ -254,7 +256,7 @@ func loadExchangeRates(filename, dateColumn string, logs *[]string) (ExchangeRat
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
 
-	data, err := ReadFileData(filename)
+	data, err := common.ReadFileData(filename)
 	if err != nil {
 		logMsg = fmt.Sprintf("[ERROR] 读取文件失败: %v", err)
 		*logs = append(*logs, logMsg)
@@ -383,7 +385,7 @@ func loadTransactionsForExchangeRate(
 	*logs = append(*logs, logMsg)
 	log.Println(logMsg)
 
-	data, err := ReadFileData(filename)
+	data, err := common.ReadFileData(filename)
 	if err != nil {
 		logMsg = fmt.Sprintf("[ERROR] 读取交易文件失败: %v", err)
 		*logs = append(*logs, logMsg)

@@ -1,4 +1,4 @@
-package tool
+package file_converter
 
 import (
 	"fmt"
@@ -6,13 +6,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xuri/excelize/v2"
+	"interlace-webhook-check/tool/common"
 )
 
 // ConvertTimezone 将文件中的时间列从源时区转换为目标时区
 func ConvertTimezone(inputFile, timeColumn, sourceTimezone, targetTimezone, outputPath string) (string, error) {
 	// 读取文件数据
-	data, err := ReadFileData(inputFile)
+	data, err := common.ReadFileData(inputFile)
 	if err != nil {
 		return "", fmt.Errorf("读取文件失败: %v", err)
 	}
@@ -95,7 +95,7 @@ func ConvertTimezone(inputFile, timeColumn, sourceTimezone, targetTimezone, outp
 	}
 
 	// 创建新的FileData
-	newData := &FileData{
+	newData := &common.FileData{
 		Headers: newHeaders,
 		Rows:    newRows,
 	}
@@ -104,16 +104,16 @@ func ConvertTimezone(inputFile, timeColumn, sourceTimezone, targetTimezone, outp
 	ext := strings.ToLower(filepath.Ext(outputPath))
 	switch ext {
 	case ".csv":
-		if err := SaveFileDataAsCsv(newData, outputPath); err != nil {
+		if err := common.SaveFileDataAsCsv(newData, outputPath); err != nil {
 			return "", fmt.Errorf("保存CSV文件失败: %v", err)
 		}
 	case ".xlsx":
-		if err := SaveFileDataAsXlsx(newData, outputPath); err != nil {
+		if err := common.SaveFileDataAsXlsx(newData, outputPath); err != nil {
 			return "", fmt.Errorf("保存XLSX文件失败: %v", err)
 		}
 	default:
 		// 默认保存为CSV
-		if err := SaveFileDataAsCsv(newData, outputPath); err != nil {
+		if err := common.SaveFileDataAsCsv(newData, outputPath); err != nil {
 			return "", fmt.Errorf("保存文件失败: %v", err)
 		}
 	}
@@ -208,50 +208,4 @@ func getTimezoneDisplayName(timezone string) string {
 		return displayName
 	}
 	return timezone
-}
-
-// SaveFileDataAsXlsx 将FileData保存为XLSX文件
-func SaveFileDataAsXlsx(data *FileData, xlsxPath string) error {
-	f := excelize.NewFile()
-	defer f.Close()
-
-	sheetName := "Sheet1"
-
-	// 写入表头
-	for i, header := range data.Headers {
-		col := getExcelColumnName(i)
-		cell := fmt.Sprintf("%s1", col)
-		if err := f.SetCellValue(sheetName, cell, header); err != nil {
-			return fmt.Errorf("写入表头失败: %v", err)
-		}
-	}
-
-	// 写入数据行
-	for rowIdx, row := range data.Rows {
-		for colIdx, value := range row {
-			col := getExcelColumnName(colIdx)
-			cell := fmt.Sprintf("%s%d", col, rowIdx+2)
-			if err := f.SetCellValue(sheetName, cell, value); err != nil {
-				return fmt.Errorf("写入数据失败: %v", err)
-			}
-		}
-	}
-
-	if err := f.SaveAs(xlsxPath); err != nil {
-		return fmt.Errorf("保存文件失败: %v", err)
-	}
-
-	return nil
-}
-
-// getExcelColumnName 获取Excel列名（A-Z, AA-ZZ等）
-func getExcelColumnName(colIndex int) string {
-	result := ""
-	colIndex++ // Excel列从1开始
-	for colIndex > 0 {
-		colIndex--
-		result = string(rune('A'+colIndex%26)) + result
-		colIndex /= 26
-	}
-	return result
 }

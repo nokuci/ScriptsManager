@@ -1,10 +1,12 @@
-package tool
+package api_db_check
 
 import (
 	"fmt"
 	"regexp"
 	"strings"
 	"time"
+
+	"interlace-webhook-check/tool/common"
 )
 
 // TimeFormatConverter 时间格式转换器
@@ -135,21 +137,21 @@ func (tfc *TimeFormatConverter) DetectTimeFormat(timeStr string) (string, error)
 	if _, err := time.Parse(time.RFC3339, timeStr); err == nil {
 		return "rfc3339", nil
 	}
-	
+
 	// 尝试标准 RFC3339Nano（支持微秒和时区，如 2025-09-06T18:21:20.123456Z）
 	if _, err := time.Parse(time.RFC3339Nano, timeStr); err == nil {
 		return "rfc3339_nano", nil
 	}
-	
+
 	// 尝试带空格的 RFC3339Nano 格式（2025-11-01 08:00:15.347000+08:00）
 	// 这种格式需要特殊处理，因为标准 RFC3339 使用 T 而不是空格
 	// 检查是否包含空格和时区信息（在末尾有 +/-hh:mm 格式）
 	if strings.Contains(timeStr, " ") {
 		// 检查是否包含时区信息（末尾有 +/-hh:mm 或 Z）
-		hasTimezone := strings.HasSuffix(timeStr, "Z") || 
+		hasTimezone := strings.HasSuffix(timeStr, "Z") ||
 			regexp.MustCompile(`[+-]\d{2}:\d{2}$`).MatchString(timeStr) ||
 			regexp.MustCompile(`[+-]\d{4}$`).MatchString(timeStr)
-		
+
 		if hasTimezone {
 			// 将空格替换为 T 后尝试解析
 			spaceTimeStr := strings.Replace(timeStr, " ", "T", 1)
@@ -175,7 +177,7 @@ func (tfc *TimeFormatConverter) DetectTimeFormat(timeStr string) (string, error)
 			return tp.layout, nil
 		}
 	}
-	
+
 	// 最后尝试 Excel 格式（需要是纯数字且包含小数点）
 	if matched, _ := regexp.MatchString(`^\d+\.\d+$`, timeStr); matched {
 		// 检查是否可能是 Excel 日期（通常在 1-500000 范围内）
@@ -191,8 +193,8 @@ func (tfc *TimeFormatConverter) DetectTimeFormat(timeStr string) (string, error)
 	commonLayouts := []string{
 		"2006-01-02 15:04:05.999999999-07:00", // 带微秒和时区
 		"2006-01-02 15:04:05.999999999+07:00", // 带微秒和时区
-		"2006-01-02 15:04:05.999999-07:00",   // 带微秒和时区（6位）
-		"2006-01-02 15:04:05.999999+07:00",   // 带微秒和时区（6位）
+		"2006-01-02 15:04:05.999999-07:00",    // 带微秒和时区（6位）
+		"2006-01-02 15:04:05.999999+07:00",    // 带微秒和时区（6位）
 		"2006-01-02 15:04:05",
 		"2006/01/02 15:04:05",
 		"2006-01-02 15:04",
@@ -319,7 +321,7 @@ func (tfc *TimeFormatConverter) ConvertToStandardFormat(timeStr string) (string,
 }
 
 // ConvertTimeColumn 转换文件数据中指定列的时间格式
-func (tfc *TimeFormatConverter) ConvertTimeColumn(data *FileData, columnName string) error {
+func (tfc *TimeFormatConverter) ConvertTimeColumn(data *common.FileData, columnName string) error {
 	// 查找列索引
 	colIndex := -1
 	for i, h := range data.Headers {
@@ -359,4 +361,3 @@ func (tfc *TimeFormatConverter) ConvertTimeColumn(data *FileData, columnName str
 
 	return nil
 }
-

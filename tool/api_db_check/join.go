@@ -1,20 +1,24 @@
-package tool
+package api_db_check
 
-import "fmt"
+import (
+	"fmt"
+
+	"interlace-webhook-check/tool/common"
+)
 
 // FullJoinFiles 全连接两个文件
 // file1Path: 第一个文件路径
 // file2Path: 第二个文件路径
 // joinColumn1: 第一个文件的连接列名
 // joinColumn2: 第二个文件的连接列名
-func FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2 string) (*JoinResult, error) {
+func FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2 string) (*common.JoinResult, error) {
 	// 读取两个文件的数据
-	data1, err := ReadFileData(file1Path)
+	data1, err := common.ReadFileData(file1Path)
 	if err != nil {
 		return nil, fmt.Errorf("读取第一个文件失败: %v", err)
 	}
 
-	data2, err := ReadFileData(file2Path)
+	data2, err := common.ReadFileData(file2Path)
 	if err != nil {
 		return nil, fmt.Errorf("读取第二个文件失败: %v", err)
 	}
@@ -24,7 +28,7 @@ func FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2 string) (*Join
 }
 
 // FullJoinData 对内存中的数据进行全连接
-func FullJoinData(data1, data2 *FileData, joinColumn1, joinColumn2 string) (*JoinResult, error) {
+func FullJoinData(data1, data2 *common.FileData, joinColumn1, joinColumn2 string) (*common.JoinResult, error) {
 	// 查找连接列的索引
 	col1Index := -1
 	for i, h := range data1.Headers {
@@ -181,7 +185,7 @@ func FullJoinData(data1, data2 *FileData, joinColumn1, joinColumn2 string) (*Joi
 		}
 	}
 
-	return &JoinResult{
+	return &common.JoinResult{
 		Headers: resultHeaders,
 		Rows:    resultRows,
 	}, nil

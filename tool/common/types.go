@@ -1,4 +1,4 @@
-package tool
+package common
 
 // FileData 文件数据结构
 type FileData struct {
@@ -11,4 +11,3 @@ type JoinResult struct {
 	Headers []string   `json:"headers"`
 	Rows    [][]string `json:"rows"`
 }
-

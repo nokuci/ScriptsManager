@@ -6,10 +6,11 @@ import CsvToXlsx from './components/CsvToXlsx.vue'
 import XlsxToCsv from './components/XlsxToCsv.vue'
 import BatchCsvToXlsx from './components/BatchCsvToXlsx.vue'
 import MergeCsv from './components/MergeCsv.vue'
+import MergeFilesByColumn from './components/MergeFilesByColumn.vue'
 import TimezoneConverter from './components/TimezoneConverter.vue'
 import ExchangeRateCalculator from './components/ExchangeRateCalculator.vue'
 import TransactionStatistics from './components/TransactionStatistics.vue'
-import DataAnalysis from './components/DataAnalysis.vue'
+import ChartAnalysis from './components/ChartAnalysis.vue'
 
 const routes = [
   {
@@ -48,6 +49,11 @@ const routes = [
     component: MergeCsv
   },
   {
+    path: '/file-converter/merge-files-by-column',
+    name: 'MergeFilesByColumn',
+    component: MergeFilesByColumn
+  },
+  {
     path: '/file-converter/timezone-converter',
     name: 'TimezoneConverter',
     component: TimezoneConverter
@@ -63,9 +69,9 @@ const routes = [
     component: TransactionStatistics
   },
   {
-    path: '/data-analysis',
-    name: 'DataAnalysis',
-    component: DataAnalysis
+    path: '/chart-analysis',
+    name: 'ChartAnalysis',
+    component: ChartAnalysis
   }
 ]
 

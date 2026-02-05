@@ -1,4 +1,4 @@
-package tool
+package common
 
 import (
 	"encoding/csv"
@@ -318,6 +318,11 @@ func readXLSXData(filePath string) (*FileData, error) {
 
 // readXLSXDataBySheet 读取 XLSX 文件指定工作表的数据
 // 如果 sheetName 为空，则读取第一个工作表
+// ReadXlsxDataBySheet 读取XLSX文件的指定工作表数据（公共函数）
+func ReadXlsxDataBySheet(filePath string, sheetName string) (*FileData, error) {
+	return readXLSXDataBySheet(filePath, sheetName)
+}
+
 func readXLSXDataBySheet(filePath string, sheetName string) (*FileData, error) {
 	f, err := excelize.OpenFile(filePath)
 	if err != nil {

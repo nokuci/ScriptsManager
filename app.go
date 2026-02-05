@@ -5,6 +5,10 @@ import (
 	"fmt"
 
 	"interlace-webhook-check/tool"
+	"interlace-webhook-check/tool/api_db_check"
+	"interlace-webhook-check/tool/common"
+	"interlace-webhook-check/tool/file_converter"
+	"interlace-webhook-check/tool/transaction_statistics"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -96,10 +100,10 @@ func (a *App) SaveFileDialog(defaultName string) (string, error) {
 	return selection, nil
 }
 
-// FileData 和 JoinResult 类型定义在 tool 包中
+// FileData 和 JoinResult 类型定义在 common 包中
 // 为了保持向后兼容，这里使用类型别名
-type FileData = tool.FileData
-type JoinResult = tool.JoinResult
+type FileData = common.FileData
+type JoinResult = common.JoinResult
 
 // PrepareFilesForJoin 准备文件进行连接（包括时间格式转换等前置处理）
 // file1Path: 第一个文件路径
@@ -107,11 +111,11 @@ type JoinResult = tool.JoinResult
 // timeColumn1: 第一个文件的时间列名（可选，为空则不转换）
 // timeColumn2: 第二个文件的时间列名（可选，为空则不转换）
 func (a *App) PrepareFilesForJoin(file1Path, file2Path, timeColumn1, timeColumn2 string) error {
-	converter := tool.NewTimeFormatConverter()
+	converter := api_db_check.NewTimeFormatConverter()
 
 	// 转换第一个文件的时间格式
 	if timeColumn1 != "" {
-		data1, err := tool.ReadFileData(file1Path)
+		data1, err := common.ReadFileData(file1Path)
 		if err != nil {
 			return fmt.Errorf("读取第一个文件失败: %v", err)
 		}
@@ -127,7 +131,7 @@ func (a *App) PrepareFilesForJoin(file1Path, file2Path, timeColumn1, timeColumn2
 
 	// 转换第二个文件的时间格式
 	if timeColumn2 != "" {
-		data2, err := tool.ReadFileData(file2Path)
+		data2, err := common.ReadFileData(file2Path)
 		if err != nil {
 			return fmt.Errorf("读取第二个文件失败: %v", err)
 		}
@@ -149,18 +153,18 @@ func (a *App) PrepareFilesForJoin(file1Path, file2Path, timeColumn1, timeColumn2
 // timeColumn2: 第二个文件的时间列名（可选）
 func (a *App) FullJoinFilesWithTimeConversion(file1Path, file2Path, joinColumn1, joinColumn2, timeColumn1, timeColumn2 string) (*JoinResult, error) {
 	// 读取两个文件的数据
-	data1, err := tool.ReadFileData(file1Path)
+	data1, err := common.ReadFileData(file1Path)
 	if err != nil {
 		return nil, fmt.Errorf("读取第一个文件失败: %v", err)
 	}
 
-	data2, err := tool.ReadFileData(file2Path)
+	data2, err := common.ReadFileData(file2Path)
 	if err != nil {
 		return nil, fmt.Errorf("读取第二个文件失败: %v", err)
 	}
 
 	// 转换时间格式（如果指定了时间列）
-	converter := tool.NewTimeFormatConverter()
+	converter := api_db_check.NewTimeFormatConverter()
 	if timeColumn1 != "" {
 		if err := converter.ConvertTimeColumn(data1, timeColumn1); err != nil {
 			return nil, fmt.Errorf("转换第一个文件时间格式失败: %v", err)
@@ -173,7 +177,7 @@ func (a *App) FullJoinFilesWithTimeConversion(file1Path, file2Path, joinColumn1,
 	}
 
 	// 执行全连接（使用内存中的数据）
-	return tool.FullJoinData(data1, data2, joinColumn1, joinColumn2)
+	return api_db_check.FullJoinData(data1, data2, joinColumn1, joinColumn2)
 }
 
 // FullJoinFilesWithPreprocessing 全连接两个文件（带时间格式转换和列映射）
@@ -191,18 +195,18 @@ func (a *App) FullJoinFilesWithTimeConversion(file1Path, file2Path, joinColumn1,
 // enableMapping2: 文件2是否启用转换
 func (a *App) FullJoinFilesWithPreprocessing(file1Path, file2Path, joinColumn1, joinColumn2, timeColumn1, timeColumn2, statusColumn1, statusColumn2, typeColumn1, typeColumn2 string, enableMapping1, enableMapping2 bool) (*JoinResult, error) {
 	// 读取两个文件的数据
-	data1, err := tool.ReadFileData(file1Path)
+	data1, err := common.ReadFileData(file1Path)
 	if err != nil {
 		return nil, fmt.Errorf("读取第一个文件失败: %v", err)
 	}
 
-	data2, err := tool.ReadFileData(file2Path)
+	data2, err := common.ReadFileData(file2Path)
 	if err != nil {
 		return nil, fmt.Errorf("读取第二个文件失败: %v", err)
 	}
 
 	// 转换时间格式（如果指定了时间列）
-	converter := tool.NewTimeFormatConverter()
+	converter := api_db_check.NewTimeFormatConverter()
 	if timeColumn1 != "" {
 		if err := converter.ConvertTimeColumn(data1, timeColumn1); err != nil {
 			return nil, fmt.Errorf("转换第一个文件时间格式失败: %v", err)
@@ -223,7 +227,7 @@ func (a *App) FullJoinFilesWithPreprocessing(file1Path, file2Path, joinColumn1, 
 	}
 
 	// 映射状态列和类型列（如果启用了转换）
-	mapper := tool.NewColumnMapper()
+	mapper := api_db_check.NewColumnMapper()
 	if enableMapping1 {
 		if err := mapper.MapStatusColumn(data1, statusColumn1); err != nil {
 			return nil, fmt.Errorf("映射第一个文件状态列失败: %v", err)
@@ -242,39 +246,39 @@ func (a *App) FullJoinFilesWithPreprocessing(file1Path, file2Path, joinColumn1, 
 	}
 
 	// 执行全连接（使用内存中的数据，带核对列）
-	return tool.FullJoinDataWithVerification(data1, data2, joinColumn1, joinColumn2, statusColumn1, statusColumn2, typeColumn1, typeColumn2, enableMapping1, enableMapping2)
+	return api_db_check.FullJoinDataWithVerification(data1, data2, joinColumn1, joinColumn2, statusColumn1, statusColumn2, typeColumn1, typeColumn2, enableMapping1, enableMapping2)
 }
 
 // ReadFileHeaders 读取文件表头（支持 CSV 和 XLSX）
 func (a *App) ReadFileHeaders(filePath string) ([]string, error) {
-	return tool.ReadFileHeaders(filePath)
+	return common.ReadFileHeaders(filePath)
 }
 
 // ReadFileData 读取完整文件数据（支持 CSV 和 XLSX）
 func (a *App) ReadFileData(filePath string) (*FileData, error) {
-	return tool.ReadFileData(filePath)
+	return common.ReadFileData(filePath)
 }
 
 // FullJoinFiles 全连接两个文件
 func (a *App) FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2 string) (*JoinResult, error) {
-	return tool.FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2)
+	return api_db_check.FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2)
 }
 
 // SaveJoinResult 保存连接结果到文件
 func (a *App) SaveJoinResult(result *JoinResult, filePath string) error {
-	return tool.SaveJoinResult(result, filePath)
+	return common.SaveJoinResult(result, filePath)
 }
 
 // FullJoinAndSave 全连接两个文件并保存结果
 func (a *App) FullJoinAndSave(file1Path, file2Path, joinColumn1, joinColumn2, savePath string) (string, error) {
 	// 执行全连接
-	result, err := tool.FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2)
+	result, err := api_db_check.FullJoinFiles(file1Path, file2Path, joinColumn1, joinColumn2)
 	if err != nil {
 		return "", err
 	}
 
 	// 保存结果
-	if err := tool.SaveJoinResult(result, savePath); err != nil {
+	if err := common.SaveJoinResult(result, savePath); err != nil {
 		return "", fmt.Errorf("保存文件失败: %v", err)
 	}
 
@@ -290,7 +294,7 @@ func (a *App) FullJoinAndSaveWithTimeConversion(file1Path, file2Path, joinColumn
 	}
 
 	// 保存结果
-	if err := tool.SaveJoinResult(result, savePath); err != nil {
+	if err := common.SaveJoinResult(result, savePath); err != nil {
 		return "", fmt.Errorf("保存文件失败: %v", err)
 	}
 
@@ -306,7 +310,7 @@ func (a *App) FullJoinAndSaveWithPreprocessing(file1Path, file2Path, joinColumn1
 	}
 
 	// 保存结果
-	if err := tool.SaveJoinResult(result, savePath); err != nil {
+	if err := common.SaveJoinResult(result, savePath); err != nil {
 		return "", fmt.Errorf("保存文件失败: %v", err)
 	}
 
@@ -315,7 +319,7 @@ func (a *App) FullJoinAndSaveWithPreprocessing(file1Path, file2Path, joinColumn1
 
 // ConvertCsvToXlsx 将CSV文件转换为XLSX文件
 func (a *App) ConvertCsvToXlsx(csvPath, xlsxPath string) (string, error) {
-	if err := tool.ConvertCsvToXlsx(csvPath, xlsxPath); err != nil {
+	if err := file_converter.ConvertCsvToXlsx(csvPath, xlsxPath); err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("转换成功！文件已保存到: %s", xlsxPath), nil
@@ -323,13 +327,13 @@ func (a *App) ConvertCsvToXlsx(csvPath, xlsxPath string) (string, error) {
 
 // GetXlsxSheetNames 获取 XLSX 文件中的所有工作表名称
 func (a *App) GetXlsxSheetNames(xlsxPath string) ([]string, error) {
-	return tool.GetXlsxSheetNames(xlsxPath)
+	return common.GetXlsxSheetNames(xlsxPath)
 }
 
 // ConvertXlsxToCsv 将XLSX文件转换为CSV文件
 // sheetName: 要转换的工作表名称，如果为空则转换第一个工作表
 func (a *App) ConvertXlsxToCsv(xlsxPath, csvPath string, sheetName string) (string, error) {
-	if err := tool.ConvertXlsxToCsv(xlsxPath, csvPath, sheetName); err != nil {
+	if err := file_converter.ConvertXlsxToCsv(xlsxPath, csvPath, sheetName); err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("转换成功！文件已保存到: %s", csvPath), nil
@@ -337,22 +341,27 @@ func (a *App) ConvertXlsxToCsv(xlsxPath, csvPath string, sheetName string) (stri
 
 // BatchConvertCsvToXlsx 批量将文件夹中的CSV文件转换为XLSX文件
 func (a *App) BatchConvertCsvToXlsx(inputFolder, outputFolder string) (string, error) {
-	return tool.BatchConvertCsvToXlsx(inputFolder, outputFolder)
+	return file_converter.BatchConvertCsvToXlsx(inputFolder, outputFolder)
 }
 
 // MergeCsvFiles 合并多个CSV文件为一个文件
 func (a *App) MergeCsvFiles(inputFiles []string, outputPath string) (string, error) {
-	return tool.MergeCsvFiles(inputFiles, outputPath)
+	return file_converter.MergeCsvFiles(inputFiles, outputPath)
 }
 
 // MergeCsvFilesFromFolder 合并指定文件夹内所有CSV文件为一个文件
 func (a *App) MergeCsvFilesFromFolder(folderPath, outputPath string) (string, error) {
-	return tool.MergeCsvFilesFromFolder(folderPath, outputPath)
+	return file_converter.MergeCsvFilesFromFolder(folderPath, outputPath)
+}
+
+// MergeFilesByColumn 根据指定列合并多个文件
+func (a *App) MergeFilesByColumn(inputFiles []string, keyColumn string, outputPath string) (string, error) {
+	return file_converter.MergeFilesByColumn(inputFiles, keyColumn, outputPath)
 }
 
 // ConvertTimezone 将文件中的时间列从源时区转换为目标时区
 func (a *App) ConvertTimezone(inputFile, timeColumn, sourceTimezone, targetTimezone, outputPath string) (string, error) {
-	return tool.ConvertTimezone(inputFile, timeColumn, sourceTimezone, targetTimezone, outputPath)
+	return file_converter.ConvertTimezone(inputFile, timeColumn, sourceTimezone, targetTimezone, outputPath)
 }
 
 // CalculateExchangeRate 计算汇率
@@ -375,8 +384,8 @@ func (a *App) CalculateTransactionStatistics(
 	excludeStatuses, includeTypes []string,
 	amountRangesJSON string,
 	groupBy string,
-) (*tool.CalculateTransactionStatisticsResult, error) {
-	return tool.CalculateTransactionStatistics(
+) (*transaction_statistics.CalculateTransactionStatisticsResult, error) {
+	return transaction_statistics.CalculateTransactionStatistics(
 		transactionFile,
 		amountField, typeField, statusField, emailField, timeField,
 		excludeStatuses, includeTypes,
@@ -386,19 +395,19 @@ func (a *App) CalculateTransactionStatistics(
 }
 
 // ExportStatisticsResult 导出统计结果
-func (a *App) ExportStatisticsResult(results []tool.StatisticsItem, outputPath string) error {
-	return tool.ExportStatisticsResult(results, outputPath)
+func (a *App) ExportStatisticsResult(results []transaction_statistics.StatisticsItem, outputPath string) error {
+	return transaction_statistics.ExportStatisticsResult(results, outputPath)
 }
 
 // ExportPivotedStatisticsResult 导出透视后的统计结果
-func (a *App) ExportPivotedStatisticsResult(fileData *tool.FileData, outputPath string) error {
-	return tool.SaveFileData(fileData, outputPath)
+func (a *App) ExportPivotedStatisticsResult(fileData *common.FileData, outputPath string) error {
+	return file_converter.SaveFileData(fileData, outputPath)
 }
 
 // ExportMultiTableStatisticsResult 导出多个表的统计结果
-func (a *App) ExportMultiTableStatisticsResult(tablesData map[string]tool.FileData, outputPath string) error {
-	// 转换map[string]tool.FileData为map[string]*tool.FileData
-	tablesDataPtr := make(map[string]*tool.FileData)
+func (a *App) ExportMultiTableStatisticsResult(tablesData map[string]common.FileData, outputPath string) error {
+	// 转换map[string]common.FileData为map[string]*common.FileData
+	tablesDataPtr := make(map[string]*common.FileData)
 	for k, v := range tablesData {
 		// 创建副本以避免引用问题
 		headers := make([]string, len(v.Headers))
@@ -408,15 +417,15 @@ func (a *App) ExportMultiTableStatisticsResult(tablesData map[string]tool.FileDa
 			rows[i] = make([]string, len(row))
 			copy(rows[i], row)
 		}
-		tablesDataPtr[k] = &tool.FileData{
+		tablesDataPtr[k] = &common.FileData{
 			Headers: headers,
 			Rows:    rows,
 		}
 	}
-	return tool.SaveMultiTableData(tablesDataPtr, outputPath)
+	return file_converter.SaveMultiTableData(tablesDataPtr, outputPath)
 }
 
 // SaveBase64Image 保存base64编码的图片
 func (a *App) SaveBase64Image(base64Data, filePath string) error {
-	return tool.SaveBase64Image(base64Data, filePath)
+	return common.SaveBase64Image(base64Data, filePath)
 }

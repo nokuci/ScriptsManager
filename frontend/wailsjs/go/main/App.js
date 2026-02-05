@@ -78,6 +78,10 @@ export function MergeCsvFilesFromFolder(arg1, arg2) {
   return window['go']['main']['App']['MergeCsvFilesFromFolder'](arg1, arg2);
 }
 
+export function MergeFilesByColumn(arg1, arg2, arg3) {
+  return window['go']['main']['App']['MergeFilesByColumn'](arg1, arg2, arg3);
+}
+
 export function OpenDirectoryDialog() {
   return window['go']['main']['App']['OpenDirectoryDialog']();
 }

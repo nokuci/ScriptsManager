@@ -1,4 +1,4 @@
-package tool
+package common
 
 import (
 	"encoding/base64"

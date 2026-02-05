@@ -1,15 +1,17 @@
-package tool
+package api_db_check
 
 import (
 	"fmt"
 	"strings"
+
+	"interlace-webhook-check/tool/common"
 )
 
 // FullJoinDataWithVerification 对内存中的数据进行全连接（带核对列）
 // 列顺序：A文件所有列 + 核对列（状态相等、类型相等）+ B文件所有列
 // enableMapping1: 文件1是否启用转换（如果启用，比较转换后的值；否则比较原始值）
 // enableMapping2: 文件2是否启用转换（如果启用，比较转换后的值；否则比较原始值）
-func FullJoinDataWithVerification(data1, data2 *FileData, joinColumn1, joinColumn2, statusColumn1, statusColumn2, typeColumn1, typeColumn2 string, enableMapping1, enableMapping2 bool) (*JoinResult, error) {
+func FullJoinDataWithVerification(data1, data2 *common.FileData, joinColumn1, joinColumn2, statusColumn1, statusColumn2, typeColumn1, typeColumn2 string, enableMapping1, enableMapping2 bool) (*common.JoinResult, error) {
 	// 查找连接列的索引
 	col1Index := -1
 	for i, h := range data1.Headers {
@@ -246,7 +248,7 @@ func FullJoinDataWithVerification(data1, data2 *FileData, joinColumn1, joinColum
 		}
 	}
 
-	return &JoinResult{
+	return &common.JoinResult{
 		Headers: resultHeaders,
 		Rows:    resultRows,
 	}, nil

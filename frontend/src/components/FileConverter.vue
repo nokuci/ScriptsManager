@@ -31,6 +31,12 @@
         <p>将多个CSV文件合并为一个文件</p>
       </div>
 
+      <div class="converter-card" @click="navigateToMergeFilesByColumn">
+        <div class="converter-icon">🔀</div>
+        <h3>按列合并文件</h3>
+        <p>根据指定列（如useremail）合并多个文件的指标</p>
+      </div>
+
       <div class="converter-card" @click="navigateToTimezoneConverter">
         <div class="converter-icon">🌍</div>
         <h3>时区转换</h3>
@@ -63,6 +69,10 @@ function navigateToBatchCsvToXlsx() {
 
 function navigateToMergeCsv() {
   router.push('/file-converter/merge-csv')
+}
+
+function navigateToMergeFilesByColumn() {
+  router.push('/file-converter/merge-files-by-column')
 }
 
 function navigateToTimezoneConverter() {

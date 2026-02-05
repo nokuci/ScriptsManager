@@ -1,4 +1,4 @@
-package tool
+package transaction_statistics
 
 import (
 	"encoding/json"
@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"interlace-webhook-check/tool/common"
 )
 
 // AmountRange 金额范围配置
@@ -68,7 +70,7 @@ func CalculateTransactionStatistics(
 	result.Logs = append(result.Logs, logMsg)
 	log.Println(logMsg)
 
-	fileData, err := ReadFileData(transactionFile)
+	fileData, err := common.ReadFileData(transactionFile)
 	if err != nil {
 		errMsg := fmt.Sprintf("[ERROR] 读取交易文件失败: %v", err)
 		result.Logs = append(result.Logs, errMsg)
@@ -628,7 +630,7 @@ func ExportStatisticsResult(results []StatisticsItem, outputPath string) error {
 		rows = append(rows, row)
 	}
 
-	fileData := &FileData{
+	fileData := &common.FileData{
 		Headers: headers,
 		Rows:    rows,
 	}
@@ -636,8 +638,8 @@ func ExportStatisticsResult(results []StatisticsItem, outputPath string) error {
 	// 根据文件扩展名选择保存方式
 	ext := strings.ToLower(filepath.Ext(outputPath))
 	if ext == ".xlsx" || ext == ".xls" {
-		return SaveFileDataAsXlsx(fileData, outputPath)
+		return common.SaveFileDataAsXlsx(fileData, outputPath)
 	} else {
-		return SaveFileDataAsCsv(fileData, outputPath)
+		return common.SaveFileDataAsCsv(fileData, outputPath)
 	}
 }

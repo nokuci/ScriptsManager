@@ -1,6 +1,10 @@
-package tool
+package api_db_check
 
-import "fmt"
+import (
+	"fmt"
+
+	"interlace-webhook-check/tool/common"
+)
 
 // ColumnMapper 列值映射器
 type ColumnMapper struct {
@@ -46,7 +50,7 @@ func (cm *ColumnMapper) GetMappedTypeValue(value string, enableMapping bool) str
 }
 
 // MapStatusColumn 映射状态列的值
-func (cm *ColumnMapper) MapStatusColumn(data *FileData, columnName string) error {
+func (cm *ColumnMapper) MapStatusColumn(data *common.FileData, columnName string) error {
 	// 查找列索引
 	colIndex := -1
 	for i, h := range data.Headers {
@@ -85,7 +89,7 @@ func (cm *ColumnMapper) MapStatusColumn(data *FileData, columnName string) error
 }
 
 // MapTypeColumn 映射类型列的值
-func (cm *ColumnMapper) MapTypeColumn(data *FileData, columnName string) error {
+func (cm *ColumnMapper) MapTypeColumn(data *common.FileData, columnName string) error {
 	// 查找列索引
 	colIndex := -1
 	for i, h := range data.Headers {
@@ -122,4 +126,3 @@ func (cm *ColumnMapper) MapTypeColumn(data *FileData, columnName string) error {
 
 	return nil
 }
-
