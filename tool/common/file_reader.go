@@ -21,13 +21,18 @@ import (
 
 // ReadFileHeaders 读取文件表头（支持 CSV 和 XLSX）
 func ReadFileHeaders(filePath string) ([]string, error) {
-	ext := strings.ToLower(filepath.Ext(filePath))
+	return ReadFileHeadersBySheet(filePath, "")
+}
 
+// ReadFileHeadersBySheet 按文件路径与工作表读取表头
+// 支持 CSV 和 XLSX；CSV 时 sheetName 忽略；XLSX 时 sheetName 为空则取第一个工作表
+func ReadFileHeadersBySheet(filePath string, sheetName string) ([]string, error) {
+	ext := strings.ToLower(filepath.Ext(filePath))
 	switch ext {
 	case ".csv":
 		return readCSVHeaders(filePath)
 	case ".xlsx", ".xls":
-		return readXLSXHeaders(filePath)
+		return readXLSXHeadersBySheet(filePath, sheetName)
 	default:
 		return nil, fmt.Errorf("不支持的文件格式: %s，仅支持 CSV 和 XLSX 文件", ext)
 	}
@@ -120,30 +125,44 @@ func tryReadCSVHeaders(file *os.File) ([]string, error) {
 	return nil, fmt.Errorf("无法使用任何编码读取CSV文件: %v", lastErr)
 }
 
-// readXLSXHeaders 读取 XLSX 文件表头
+// readXLSXHeaders 读取 XLSX 文件表头（第一个工作表）
 func readXLSXHeaders(filePath string) ([]string, error) {
-	f, err := excelize.OpenFile(filePath)
+	return readXLSXHeadersBySheet(filePath, "")
+}
+
+// readXLSXHeadersBySheet 读取 XLSX 指定工作表的表头
+func readXLSXHeadersBySheet(filePath string, sheetName string) ([]string, error) {
+	f, err := excelize.OpenFile(filePath, excelize.Options{RawCellValue: true})
 	if err != nil {
 		return nil, fmt.Errorf("无法打开 XLSX 文件: %v", err)
 	}
 	defer f.Close()
 
-	// 获取第一个工作表
-	sheetName := f.GetSheetName(0)
+	if sheetName == "" {
+		sheetName = f.GetSheetName(0)
+	}
 	if sheetName == "" {
 		return nil, fmt.Errorf("XLSX 文件中没有工作表")
 	}
+	sheetList := f.GetSheetList()
+	found := false
+	for _, s := range sheetList {
+		if s == sheetName {
+			found = true
+			break
+		}
+	}
+	if !found {
+		return nil, fmt.Errorf("工作表 '%s' 不存在，可用: %v", sheetName, sheetList)
+	}
 
-	// 读取第一行作为表头
 	rows, err := f.GetRows(sheetName)
 	if err != nil {
 		return nil, fmt.Errorf("读取工作表失败: %v", err)
 	}
-
 	if len(rows) == 0 {
 		return nil, fmt.Errorf("工作表为空")
 	}
-
 	return rows[0], nil
 }
 
@@ -309,6 +328,82 @@ func GetXlsxSheetNames(filePath string) ([]string, error) {
 	}
 
 	return sheetList, nil
+}
+
+// ReadFileRowsRaw 读取文件全部行（不区分表头与数据），CSV 时 sheetName 忽略
+func ReadFileRowsRaw(filePath string, sheetName string) ([][]string, error) {
+	ext := strings.ToLower(filepath.Ext(filePath))
+	switch ext {
+	case ".csv":
+		file, err := os.Open(filePath)
+		if err != nil {
+			return nil, fmt.Errorf("无法打开文件: %v", err)
+		}
+		defer file.Close()
+		return tryReadCSVData(file)
+	case ".xlsx", ".xls":
+		return readXLSXAllRows(filePath, sheetName)
+	default:
+		return nil, fmt.Errorf("不支持的文件格式: %s", ext)
+	}
+}
+
+func readXLSXAllRows(filePath string, sheetName string) ([][]string, error) {
+	f, err := excelize.OpenFile(filePath, excelize.Options{RawCellValue: true})
+	if err != nil {
+		return nil, fmt.Errorf("无法打开 XLSX 文件: %v", err)
+	}
+	defer f.Close()
+	if sheetName == "" {
+		sheetName = f.GetSheetName(0)
+	}
+	if sheetName == "" {
+		return nil, fmt.Errorf("XLSX 文件中没有工作表")
+	}
+	sheetList := f.GetSheetList()
+	found := false
+	for _, s := range sheetList {
+		if s == sheetName {
+			found = true
+			break
+		}
+	}
+	if !found {
+		return nil, fmt.Errorf("工作表 '%s' 不存在", sheetName)
+	}
+	return f.GetRows(sheetName)
+}
+
+// ReadFileDataWithHeaderRow 按指定行号读取表头与数据（表头行号为 1-based，如 2 表示第 2 行为表头）
+func ReadFileDataWithHeaderRow(filePath string, sheetName string, headerRow1Based int) (*FileData, error) {
+	rows, err := ReadFileRowsRaw(filePath, sheetName)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, fmt.Errorf("文件为空")
+	}
+	if headerRow1Based < 1 || headerRow1Based > len(rows) {
+		return nil, fmt.Errorf("表头行号 %d 无效（共 %d 行）", headerRow1Based, len(rows))
+	}
+	headers := rows[headerRow1Based-1]
+	dataRows := rows[headerRow1Based:]
+	return &FileData{Headers: headers, Rows: dataRows}, nil
+}
+
+// GetFileHeadersWithHeaderRow 按指定表头行号读取表头（1-based）
+func GetFileHeadersWithHeaderRow(filePath string, sheetName string, headerRow1Based int) ([]string, error) {
+	rows, err := ReadFileRowsRaw(filePath, sheetName)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, fmt.Errorf("文件为空")
+	}
+	if headerRow1Based < 1 || headerRow1Based > len(rows) {
+		return nil, fmt.Errorf("表头行号 %d 无效（共 %d 行）", headerRow1Based, len(rows))
+	}
+	return rows[headerRow1Based-1], nil
 }
 
 // readXLSXData 读取 XLSX 文件完整数据

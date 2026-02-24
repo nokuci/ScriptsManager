@@ -6,6 +6,10 @@ export function BatchConvertCsvToXlsx(arg1, arg2) {
   return window['go']['main']['App']['BatchConvertCsvToXlsx'](arg1, arg2);
 }
 
+export function CalcConsumptionPivot(arg1, arg2, arg3, arg4, arg5, arg6, arg7) {
+  return window['go']['main']['App']['CalcConsumptionPivot'](arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+}
+
 export function CalculateExchangeRate(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) {
   return window['go']['main']['App']['CalculateExchangeRate'](arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8);
 }
@@ -66,6 +70,14 @@ export function FullJoinFilesWithTimeConversion(arg1, arg2, arg3, arg4, arg5, ar
   return window['go']['main']['App']['FullJoinFilesWithTimeConversion'](arg1, arg2, arg3, arg4, arg5, arg6);
 }
 
+export function GetFileHeaders(arg1, arg2) {
+  return window['go']['main']['App']['GetFileHeaders'](arg1, arg2);
+}
+
+export function GetFileHeadersWithHeaderRow(arg1, arg2, arg3) {
+  return window['go']['main']['App']['GetFileHeadersWithHeaderRow'](arg1, arg2, arg3);
+}
+
 export function GetXlsxSheetNames(arg1) {
   return window['go']['main']['App']['GetXlsxSheetNames'](arg1);
 }
@@ -116,4 +128,8 @@ export function SaveFileDialog(arg1) {
 
 export function SaveJoinResult(arg1, arg2) {
   return window['go']['main']['App']['SaveJoinResult'](arg1, arg2);
+}
+
+export function UpdateRawFromPivot(arg1, arg2, arg3, arg4, arg5, arg6, arg7) {
+  return window['go']['main']['App']['UpdateRawFromPivot'](arg1, arg2, arg3, arg4, arg5, arg6, arg7);
 }

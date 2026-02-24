@@ -8,6 +8,7 @@ import (
 	"interlace-webhook-check/tool/anomaly_detection"
 	"interlace-webhook-check/tool/api_db_check"
 	"interlace-webhook-check/tool/common"
+	"interlace-webhook-check/tool/fb_consumption"
 	"interlace-webhook-check/tool/file_converter"
 	"interlace-webhook-check/tool/transaction_statistics"
 
@@ -253,6 +254,32 @@ func (a *App) FullJoinFilesWithPreprocessing(file1Path, file2Path, joinColumn1, 
 // ReadFileHeaders 读取文件表头（支持 CSV 和 XLSX）
 func (a *App) ReadFileHeaders(filePath string) ([]string, error) {
 	return common.ReadFileHeaders(filePath)
+}
+
+// GetFileHeaders 按文件路径与工作表读取表头（XLSX 时 sheetName 指定工作表，CSV 时忽略）
+func (a *App) GetFileHeaders(filePath string, sheetName string) ([]string, error) {
+	return common.ReadFileHeadersBySheet(filePath, sheetName)
+}
+
+// GetFileHeadersWithHeaderRow 按指定表头行号读取表头（1-based，如 2 表示第 2 行为表头）
+func (a *App) GetFileHeadersWithHeaderRow(filePath string, sheetName string, headerRow1Based int) ([]string, error) {
+	return common.GetFileHeadersWithHeaderRow(filePath, sheetName, headerRow1Based)
+}
+
+// CalcConsumptionPivot 消耗表按账户编号+单日汇总已花费金额，输出 XLSX（表头：账户名称、账户编号、xx月xx日...）
+func (a *App) CalcConsumptionPivot(consumptionPath, sheetName, accountNameCol, accountCodeCol, dateCol, amountCol, outputPath string) (string, error) {
+	if err := fb_consumption.CalcConsumptionPivot(consumptionPath, sheetName, accountNameCol, accountCodeCol, dateCol, amountCol, outputPath); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("导出成功！文件已保存到: %s", outputPath), nil
+}
+
+// UpdateRawFromPivot 用消耗汇总表更新原始表：按账户编号匹配更新每日消耗，缺失日期列新增，原始表有而汇总没有的账户标记丢失数据
+func (a *App) UpdateRawFromPivot(pivotPath, rawPath, rawSheetName string, rawHeaderRow1Based int, rawAccountNameCol, rawAccountCodeCol, outputPath string) (string, error) {
+	if err := fb_consumption.UpdateRawFromPivot(pivotPath, rawPath, rawSheetName, rawHeaderRow1Based, rawAccountNameCol, rawAccountCodeCol, outputPath); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("原始表已更新并保存到: %s", outputPath), nil
 }
 
 // ReadFileData 读取完整文件数据（支持 CSV 和 XLSX）

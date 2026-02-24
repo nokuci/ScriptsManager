@@ -12,6 +12,7 @@ import ExchangeRateCalculator from './components/ExchangeRateCalculator.vue'
 import TransactionStatistics from './components/TransactionStatistics.vue'
 import ChartAnalysis from './components/ChartAnalysis.vue'
 import AnomalyDetection from './components/AnomalyDetection.vue'
+import FbConsumptionCalc from './components/FbConsumptionCalc.vue'
 
 const routes = [
   {
@@ -78,6 +79,11 @@ const routes = [
     path: '/anomaly-detection',
     name: 'AnomalyDetection',
     component: AnomalyDetection
+  },
+  {
+    path: '/fb-consumption-calc',
+    name: 'FbConsumptionCalc',
+    component: FbConsumptionCalc
   }
 ]
 

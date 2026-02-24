@@ -6,6 +6,8 @@ import {common} from '../models';
 
 export function BatchConvertCsvToXlsx(arg1:string,arg2:string):Promise<string>;
 
+export function CalcConsumptionPivot(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:string,arg7:string):Promise<string>;
+
 export function CalculateExchangeRate(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:string,arg7:string,arg8:string):Promise<tool.CalculateExchangeRateResult>;
 
 export function CalculateTransactionStatistics(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:string,arg7:Array<string>,arg8:Array<string>,arg9:string,arg10:string):Promise<transaction_statistics.CalculateTransactionStatisticsResult>;
@@ -36,6 +38,10 @@ export function FullJoinFilesWithPreprocessing(arg1:string,arg2:string,arg3:stri
 
 export function FullJoinFilesWithTimeConversion(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:string):Promise<common.JoinResult>;
 
+export function GetFileHeaders(arg1:string,arg2:string):Promise<Array<string>>;
+
+export function GetFileHeadersWithHeaderRow(arg1:string,arg2:string,arg3:number):Promise<Array<string>>;
+
 export function GetXlsxSheetNames(arg1:string):Promise<Array<string>>;
 
 export function Greet(arg1:string):Promise<string>;
@@ -61,3 +67,5 @@ export function SaveBase64Image(arg1:string,arg2:string):Promise<void>;
 export function SaveFileDialog(arg1:string):Promise<string>;
 
 export function SaveJoinResult(arg1:common.JoinResult,arg2:string):Promise<void>;
+
+export function UpdateRawFromPivot(arg1:string,arg2:string,arg3:string,arg4:number,arg5:string,arg6:string,arg7:string):Promise<string>;

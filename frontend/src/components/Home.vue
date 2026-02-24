@@ -41,6 +41,12 @@
         <h2>异常交易判断</h2>
         <p>根据时间间隔识别连续发生的异常交易，支持按卡号或类型分组</p>
       </div>
+
+      <div class="feature-card" @click="navigateToFbConsumptionCalc">
+        <div class="feature-icon">📉</div>
+        <h2>FB消耗计算</h2>
+        <p>账户中心：上传消耗表、原始表、账户状态表，选择子表并读取表头</p>
+      </div>
     </div>
   </div>
 </template>
@@ -72,6 +78,10 @@ function navigateToDataAnalysis() {
 
 function navigateToAnomalyDetection() {
   router.push('/anomaly-detection')
+}
+
+function navigateToFbConsumptionCalc() {
+  router.push('/fb-consumption-calc')
 }
 </script>
 
