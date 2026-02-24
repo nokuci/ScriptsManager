@@ -11,6 +11,7 @@ import TimezoneConverter from './components/TimezoneConverter.vue'
 import ExchangeRateCalculator from './components/ExchangeRateCalculator.vue'
 import TransactionStatistics from './components/TransactionStatistics.vue'
 import ChartAnalysis from './components/ChartAnalysis.vue'
+import AnomalyDetection from './components/AnomalyDetection.vue'
 
 const routes = [
   {
@@ -72,6 +73,11 @@ const routes = [
     path: '/chart-analysis',
     name: 'ChartAnalysis',
     component: ChartAnalysis
+  },
+  {
+    path: '/anomaly-detection',
+    name: 'AnomalyDetection',
+    component: AnomalyDetection
   }
 ]
 

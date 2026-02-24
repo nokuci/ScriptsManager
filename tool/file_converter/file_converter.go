@@ -6,7 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/xuri/excelize/v2"
 
@@ -127,15 +129,91 @@ func ConvertCsvToXlsx(csvPath, xlsxPath string) error {
 
 // ConvertXlsxToCsv 将XLSX文件转换为CSV文件
 // 如果 sheetName 为空，则转换第一个工作表
-func ConvertXlsxToCsv(xlsxPath, csvPath string, sheetName string) error {
+// isRefundData 为 true 时进行退款数据转换：交易时间列格式化为 yyyy-mm-dd，交易状态列统一为 Completed
+func ConvertXlsxToCsv(xlsxPath, csvPath string, sheetName string, isRefundData bool, timeColumn, statusColumn string) error {
 	// 读取XLSX文件指定工作表
 	data, err := common.ReadXlsxDataBySheet(xlsxPath, sheetName)
 	if err != nil {
 		return fmt.Errorf("读取XLSX文件失败: %v", err)
 	}
 
+	if isRefundData && timeColumn != "" && statusColumn != "" {
+		// 查找交易时间列和交易状态列的索引
+		timeColIdx := -1
+		statusColIdx := -1
+		for i, h := range data.Headers {
+			if strings.TrimSpace(strings.ToLower(h)) == strings.TrimSpace(strings.ToLower(timeColumn)) {
+				timeColIdx = i
+			}
+			if strings.TrimSpace(strings.ToLower(h)) == strings.TrimSpace(strings.ToLower(statusColumn)) {
+				statusColIdx = i
+			}
+		}
+		if timeColIdx < 0 {
+			return fmt.Errorf("未找到交易时间列: %s", timeColumn)
+		}
+		if statusColIdx < 0 {
+			return fmt.Errorf("未找到交易状态列: %s", statusColumn)
+		}
+		log.Printf("[退款数据] 交易时间列: %s (索引 %d), 交易状态列: %s (索引 %d), 数据行数: %d",
+			timeColumn, timeColIdx, statusColumn, statusColIdx, len(data.Rows))
+		// 处理每一行：时间转为 yyyy-mm-dd，状态设为 Completed
+		const logSampleRows = 20 // 前 N 行打印详细日志
+		for rowIdx, row := range data.Rows {
+			if timeColIdx < len(row) && row[timeColIdx] != "" {
+				rawVal := row[timeColIdx]
+				converted := parseTimeToDateStr(rawVal)
+				row[timeColIdx] = converted
+				if rowIdx < logSampleRows {
+					log.Printf("[退款数据] 行 %d - 读到的日期格式: %q -> 转换后: %q", rowIdx+1, rawVal, converted)
+				} else if rowIdx == logSampleRows {
+					log.Printf("[退款数据] ... 后续行不再逐行打印，共 %d 行数据", len(data.Rows))
+				}
+			}
+			if statusColIdx < len(row) {
+				row[statusColIdx] = "Completed"
+			}
+		}
+	}
+
 	// 保存为CSV
 	return common.SaveFileDataAsCsv(data, csvPath)
+}
+
+// parseTimeToDateStr 将各种格式的时间字符串解析并格式化为 yyyy-mm-dd
+func parseTimeToDateStr(cell string) string {
+	cell = strings.TrimSpace(cell)
+	if cell == "" {
+		return ""
+	}
+	// 尝试 Excel 序列数（如 45311.57）
+	if v, err := strconv.ParseFloat(cell, 64); err == nil && v > 0 {
+		if t, err := excelize.ExcelDateToTime(v, false); err == nil {
+			return t.Format("2006-01-02")
+		}
+		log.Printf("[退款数据-解析] 单元格 %q 为数字但 ExcelDateToTime 失败，尝试按字符串解析", cell)
+	}
+	// 常见时间格式
+	formats := []string{
+		"2006-01-02 15:04:05", "2006-01-02 15:04", "2006-01-02",
+		"2006/01/02 15:04:05", "2006/01/02 15:04", "2006/01/02",
+		"2006/1/2 15:04:05", "2006/1/2 15:04", "2006/1/2",
+		time.RFC3339, "2006-01-02T15:04:05",
+		// Excel 格式化输出常见：MM-DD-YY 或 M-D-YY（如 01-23-26 = 2026年1月23日）
+		"01-02-06", "1-02-06", "01-2-06", "1-2-06",
+	}
+	for _, f := range formats {
+		if t, err := time.Parse(f, cell); err == nil {
+			// 两位年份 00-99 转为 2000-2099
+			if t.Year() >= 0 && t.Year() < 100 {
+				t = time.Date(2000+t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), 0, time.UTC)
+			}
+			return t.Format("2006-01-02")
+		}
+	}
+	// 解析失败时返回原值并打日志
+	log.Printf("[退款数据-解析] 无法解析为日期，保持原值: %q", cell)
+	return cell
 }
 
 // SaveFileData 将FileData保存为文件（根据扩展名自动选择CSV或XLSX）
@@ -459,21 +537,74 @@ func MergeFilesByColumn(inputFiles []string, keyColumn string, outputPath string
 	// 使用 map 存储每个 key 值对应的行数据
 	keyToRow := make(map[string][]string) // key -> 合并后的行数据
 	allHeaders := []string{keyColumn}     // 合并后的表头，第一个是 keyColumn
-	headerSet := make(map[string]bool)    // 记录已添加的列名（除了 keyColumn）
 
-	// 第一遍：收集所有表头（除了 keyColumn）
-	for _, data := range fileDataList {
+	// 记录每个文件对应的列名映射：文件索引 -> (原始列索引 -> 合并后列名)
+	fileColumnMaps := make([]map[int]string, len(fileDataList))
+
+	// 第一遍：收集所有列名，记录每个列名出现的文件索引
+	headerToFiles := make(map[string][]int) // 列名 -> 出现该列名的文件索引列表
+	for fileIdx, data := range fileDataList {
 		for _, header := range data.Headers {
-			if header != keyColumn && !headerSet[header] {
-				allHeaders = append(allHeaders, header)
-				headerSet[header] = true
+			if header != keyColumn {
+				headerToFiles[header] = append(headerToFiles[header], fileIdx)
+			}
+		}
+	}
+
+	// 第二遍：为每个文件构建列名映射（处理重复列名）
+	for fileIdx, data := range fileDataList {
+		fileColumnMap := make(map[int]string) // 原始列索引 -> 合并后列名
+
+		// 获取文件名（不含路径和扩展名）的后8个字符作为前缀
+		fileName := filepath.Base(inputFiles[fileIdx])
+		fileNameWithoutExt := strings.TrimSuffix(fileName, filepath.Ext(fileName))
+		fileSuffix := ""
+		if len(fileNameWithoutExt) >= 8 {
+			fileSuffix = fileNameWithoutExt[len(fileNameWithoutExt)-8:]
+		} else {
+			fileSuffix = fileNameWithoutExt
+		}
+
+		for i, header := range data.Headers {
+			if header == keyColumn {
+				// keyColumn 始终使用原名，映射到第 0 列
+				fileColumnMap[i] = keyColumn
+			} else {
+				// 检查该列名是否在多个文件中出现
+				fileIndices := headerToFiles[header]
+				if len(fileIndices) > 1 {
+					// 重复列名，使用文件名后缀+原列名
+					newHeader := fileSuffix + "_" + header
+					fileColumnMap[i] = newHeader
+					log.Printf("[INFO] 文件 %d 列 '%s' 重复，重命名为 '%s'", fileIdx+1, header, newHeader)
+				} else {
+					// 唯一列名，直接使用原名
+					fileColumnMap[i] = header
+				}
+			}
+		}
+
+		fileColumnMaps[fileIdx] = fileColumnMap
+
+		// 收集所有唯一的合并后列名
+		for _, mergedHeader := range fileColumnMap {
+			// 检查是否已添加到 allHeaders
+			found := false
+			for _, h := range allHeaders {
+				if h == mergedHeader {
+					found = true
+					break
+				}
+			}
+			if !found {
+				allHeaders = append(allHeaders, mergedHeader)
 			}
 		}
 	}
 
 	log.Printf("[INFO] 合并后表头: %v (共 %d 列)", allHeaders, len(allHeaders))
 
-	// 第二遍：填充数据
+	// 第三遍：填充数据
 	for fileIdx, data := range fileDataList {
 		// 找到 keyColumn 在当前文件中的索引
 		keyIndex := -1
@@ -486,16 +617,14 @@ func MergeFilesByColumn(inputFiles []string, keyColumn string, outputPath string
 
 		// 构建列索引映射：原始列索引 -> 合并后列索引
 		columnMap := make(map[int]int) // 原始列索引 -> 合并后列索引
-		for i, header := range data.Headers {
-			if header == keyColumn {
-				columnMap[i] = 0 // keyColumn 始终在第 0 列
-			} else {
-				// 找到该列在合并后表头中的位置
-				for j, mergedHeader := range allHeaders {
-					if mergedHeader == header {
-						columnMap[i] = j
-						break
-					}
+		fileColumnMap := fileColumnMaps[fileIdx]
+
+		for i, mergedHeader := range fileColumnMap {
+			// 找到合并后列名在 allHeaders 中的位置
+			for j, h := range allHeaders {
+				if h == mergedHeader {
+					columnMap[i] = j
+					break
 				}
 			}
 		}

@@ -14,7 +14,9 @@ export function ConvertCsvToXlsx(arg1:string,arg2:string):Promise<string>;
 
 export function ConvertTimezone(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<string>;
 
-export function ConvertXlsxToCsv(arg1:string,arg2:string,arg3:string):Promise<string>;
+export function ConvertXlsxToCsv(arg1:string,arg2:string,arg3:string,arg4:boolean,arg5:string,arg6:string):Promise<string>;
+
+export function DetectAnomalousTransactions(arg1:string,arg2:string,arg3:string,arg4:boolean,arg5:number,arg6:string):Promise<string>;
 
 export function ExportMultiTableStatisticsResult(arg1:Record<string, common.FileData>,arg2:string):Promise<void>;
 

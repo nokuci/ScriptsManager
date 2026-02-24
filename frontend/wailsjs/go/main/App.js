@@ -22,8 +22,12 @@ export function ConvertTimezone(arg1, arg2, arg3, arg4, arg5) {
   return window['go']['main']['App']['ConvertTimezone'](arg1, arg2, arg3, arg4, arg5);
 }
 
-export function ConvertXlsxToCsv(arg1, arg2, arg3) {
-  return window['go']['main']['App']['ConvertXlsxToCsv'](arg1, arg2, arg3);
+export function ConvertXlsxToCsv(arg1, arg2, arg3, arg4, arg5, arg6) {
+  return window['go']['main']['App']['ConvertXlsxToCsv'](arg1, arg2, arg3, arg4, arg5, arg6);
+}
+
+export function DetectAnomalousTransactions(arg1, arg2, arg3, arg4, arg5, arg6) {
+  return window['go']['main']['App']['DetectAnomalousTransactions'](arg1, arg2, arg3, arg4, arg5, arg6);
 }
 
 export function ExportMultiTableStatisticsResult(arg1, arg2) {

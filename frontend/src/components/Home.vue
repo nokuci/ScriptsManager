@@ -35,6 +35,12 @@
         <h2>数据分析</h2>
         <p>统计退款率、失败率、异常交易率等指标的分布情况，使用饼图展示</p>
       </div>
+      
+      <div class="feature-card" @click="navigateToAnomalyDetection">
+        <div class="feature-icon">⚠️</div>
+        <h2>异常交易判断</h2>
+        <p>根据时间间隔识别连续发生的异常交易，支持按卡号或类型分组</p>
+      </div>
     </div>
   </div>
 </template>
@@ -62,6 +68,10 @@ function navigateToTransactionStatistics() {
 
 function navigateToDataAnalysis() {
   router.push('/data-analysis')
+}
+
+function navigateToAnomalyDetection() {
+  router.push('/anomaly-detection')
 }
 </script>
 

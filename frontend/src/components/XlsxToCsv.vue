@@ -39,6 +39,38 @@
         <small class="hint">检测到 {{ data.sheetNames.length }} 个工作表，请选择要转换的工作表</small>
       </div>
 
+      <div class="form-group" v-if="data.sheetNames.length > 0">
+        <label class="checkbox-label">
+          <input type="checkbox" v-model="data.isRefundData" :disabled="data.loading" />
+          是否为退款数据转换
+        </label>
+        <small class="hint">勾选后会将交易时间转为 yyyy-mm-dd，交易状态统一为 Completed，再导出 CSV</small>
+      </div>
+      <template v-if="data.isRefundData">
+        <div class="form-group">
+          <label>交易时间列名</label>
+          <input 
+            type="text" 
+            v-model="data.timeColumn" 
+            placeholder="transactionTime"
+            class="file-input"
+            :disabled="data.loading"
+          />
+          <small class="hint">默认：transactionTime</small>
+        </div>
+        <div class="form-group">
+          <label>交易状态列名</label>
+          <input 
+            type="text" 
+            v-model="data.statusColumn" 
+            placeholder="status"
+            class="file-input"
+            :disabled="data.loading"
+          />
+          <small class="hint">默认：status（转换后该列将全部设为 Completed）</small>
+        </div>
+      </template>
+
       <div class="form-group">
         <label>输出路径</label>
         <div class="file-input-group">
@@ -84,7 +116,10 @@ const data = reactive({
   successMessage: '',
   sheetNames: [],
   selectedSheet: '',
-  detectingSheets: false
+  detectingSheets: false,
+  isRefundData: false,
+  timeColumn: 'transactionTime',
+  statusColumn: 'status'
 })
 
 function goBack() {
@@ -179,9 +214,11 @@ async function convertFile() {
       outputPath = dir + baseName + '.csv'
     }
 
-    // 传递选中的工作表名称（如果是 XLSX 文件）
+    // 传递选中的工作表名称（如果是 XLSX 文件）及退款数据选项
     const sheetName = /\.xlsx?$/i.test(data.inputFile) ? data.selectedSheet : ''
-    const message = await ConvertXlsxToCsv(data.inputFile, outputPath, sheetName)
+    const timeCol = (data.timeColumn || '').trim() || 'transactionTime'
+    const statusCol = (data.statusColumn || '').trim() || 'status'
+    const message = await ConvertXlsxToCsv(data.inputFile, outputPath, sheetName, data.isRefundData, timeCol, statusCol)
     data.successMessage = message
   } catch (err) {
     data.error = `转换失败: ${err.message}`
@@ -359,6 +396,18 @@ h2 {
 .sheet-select option {
   background-color: #2a3a4f;
   color: #fff;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: auto;
+  cursor: pointer;
 }
 
 .action-buttons {

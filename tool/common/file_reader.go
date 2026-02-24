@@ -324,7 +324,8 @@ func ReadXlsxDataBySheet(filePath string, sheetName string) (*FileData, error) {
 }
 
 func readXLSXDataBySheet(filePath string, sheetName string) (*FileData, error) {
-	f, err := excelize.OpenFile(filePath)
+	// 使用 RawCellValue: true，日期单元格会返回 Excel 序列数而非格式化字符串（如 01-23-26），便于后续统一转为 yyyy-mm-dd
+	f, err := excelize.OpenFile(filePath, excelize.Options{RawCellValue: true})
 	if err != nil {
 		return nil, fmt.Errorf("无法打开 XLSX 文件: %v", err)
 	}

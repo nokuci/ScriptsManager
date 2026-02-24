@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"interlace-webhook-check/tool"
+	"interlace-webhook-check/tool/anomaly_detection"
 	"interlace-webhook-check/tool/api_db_check"
 	"interlace-webhook-check/tool/common"
 	"interlace-webhook-check/tool/file_converter"
@@ -332,8 +333,11 @@ func (a *App) GetXlsxSheetNames(xlsxPath string) ([]string, error) {
 
 // ConvertXlsxToCsv 将XLSX文件转换为CSV文件
 // sheetName: 要转换的工作表名称，如果为空则转换第一个工作表
-func (a *App) ConvertXlsxToCsv(xlsxPath, csvPath string, sheetName string) (string, error) {
-	if err := file_converter.ConvertXlsxToCsv(xlsxPath, csvPath, sheetName); err != nil {
+// isRefundData: 是否为退款数据转换（是则把交易时间转为 yyyy-mm-dd，交易状态设为 Completed）
+// timeColumn: 交易时间列名，默认 transactionTime
+// statusColumn: 交易状态列名，默认 status
+func (a *App) ConvertXlsxToCsv(xlsxPath, csvPath string, sheetName string, isRefundData bool, timeColumn, statusColumn string) (string, error) {
+	if err := file_converter.ConvertXlsxToCsv(xlsxPath, csvPath, sheetName, isRefundData, timeColumn, statusColumn); err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("转换成功！文件已保存到: %s", csvPath), nil
@@ -357,6 +361,11 @@ func (a *App) MergeCsvFilesFromFolder(folderPath, outputPath string) (string, er
 // MergeFilesByColumn 根据指定列合并多个文件
 func (a *App) MergeFilesByColumn(inputFiles []string, keyColumn string, outputPath string) (string, error) {
 	return file_converter.MergeFilesByColumn(inputFiles, keyColumn, outputPath)
+}
+
+// DetectAnomalousTransactions 检测异常交易
+func (a *App) DetectAnomalousTransactions(inputFile string, groupColumn string, timeColumn string, groupByType bool, intervalSeconds int, outputFile string) (string, error) {
+	return anomaly_detection.DetectAnomalousTransactions(inputFile, groupColumn, timeColumn, groupByType, intervalSeconds, outputFile)
 }
 
 // ConvertTimezone 将文件中的时间列从源时区转换为目标时区
