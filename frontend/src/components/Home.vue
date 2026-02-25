@@ -4,48 +4,17 @@
       <h1>数据核对工具</h1>
       <p class="subtitle">综合性数据处理脚本集合</p>
     </div>
-    
-    <div class="features-grid">
-      <div class="feature-card" @click="navigateToApiDbCheck">
-        <div class="feature-icon">📊</div>
-        <h2>核对API-DB交易数据</h2>
-        <p>对比API和数据库的交易数据，进行全连接并生成核对结果</p>
-      </div>
-      
-      <div class="feature-card" @click="navigateToFileConverter">
-        <div class="feature-icon">🔄</div>
-        <h2>文件转换</h2>
-        <p>支持CSV和XLSX格式之间的转换，以及批量转换和文件合并</p>
-      </div>
-      
-      <div class="feature-card" @click="navigateToExchangeRateCalculator">
-        <div class="feature-icon">💰</div>
-        <h2>汇率计算</h2>
-        <p>根据交易时间和货币，计算实汇金额和汇率差</p>
-      </div>
-      
-      <div class="feature-card" @click="navigateToTransactionStatistics">
-        <div class="feature-icon">📈</div>
-        <h2>交易统计</h2>
-        <p>按类型和金额范围统计交易记录，支持多维度分组分析</p>
-      </div>
-      
-      <div class="feature-card" @click="navigateToDataAnalysis">
-        <div class="feature-icon">📊</div>
-        <h2>数据分析</h2>
-        <p>统计退款率、失败率、异常交易率等指标的分布情况，使用饼图展示</p>
-      </div>
-      
-      <div class="feature-card" @click="navigateToAnomalyDetection">
-        <div class="feature-icon">⚠️</div>
-        <h2>异常交易判断</h2>
-        <p>根据时间间隔识别连续发生的异常交易，支持按卡号或类型分组</p>
-      </div>
 
-      <div class="feature-card" @click="navigateToFbConsumptionCalc">
-        <div class="feature-icon">📉</div>
-        <h2>FB消耗计算</h2>
-        <p>账户中心：上传消耗表、原始表、账户状态表，选择子表并读取表头</p>
+    <div class="features-grid">
+      <div
+        v-for="key in enabledFeatures"
+        :key="key"
+        class="feature-card"
+        @click="navigateTo(featureMeta[key].path)"
+      >
+        <div class="feature-icon">{{ featureMeta[key].icon }}</div>
+        <h2>{{ featureMeta[key].name }}</h2>
+        <p>{{ featureMeta[key].desc }}</p>
       </div>
     </div>
   </div>
@@ -53,35 +22,14 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
+import { getEnabledFeatures, FEATURE_META } from '../featureProfiles.js'
 
 const router = useRouter()
+const enabledFeatures = getEnabledFeatures()
+const featureMeta = FEATURE_META
 
-function navigateToApiDbCheck() {
-  router.push('/api-db-check')
-}
-
-function navigateToFileConverter() {
-  router.push('/file-converter')
-}
-
-function navigateToExchangeRateCalculator() {
-  router.push('/exchange-rate-calculator')
-}
-
-function navigateToTransactionStatistics() {
-  router.push('/transaction-statistics')
-}
-
-function navigateToDataAnalysis() {
-  router.push('/data-analysis')
-}
-
-function navigateToAnomalyDetection() {
-  router.push('/anomaly-detection')
-}
-
-function navigateToFbConsumptionCalc() {
-  router.push('/fb-consumption-calc')
+function navigateTo(path) {
+  router.push(path)
 }
 </script>
 
