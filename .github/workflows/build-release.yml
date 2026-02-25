@@ -1,0 +1,144 @@
+name: 分权限打包发布
+
+on:
+  push:
+    tags:
+      - 'v*'  # 当推送 v1.0.0 这样的 tag 时触发
+  workflow_dispatch:  # 允许手动触发
+
+jobs:
+  build-windows:
+    name: 构建 Windows 版本
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        profile: [default, account_center]
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Go 环境
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+
+      - name: 设置 Node.js 环境
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 安装 Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+      - name: 安装前端依赖
+        working-directory: frontend
+        run: npm install
+
+      - name: 构建 Windows - ${{ matrix.profile }}
+        env:
+          VITE_APP_PROFILE: ${{ matrix.profile }}
+        run: |
+          echo "Building with profile: ${{ matrix.profile }}"
+          wails build -platform windows/amd64
+
+      - name: 重命名产物
+        shell: pwsh
+        run: |
+          $profile = "${{ matrix.profile }}"
+          if ($profile -eq "default") {
+            $name = "ScriptManager-全功能-windows.exe"
+          } else {
+            $name = "ScriptManager-账户中心-windows.exe"
+          }
+          Move-Item -Path "build/bin/ScriptManager.exe" -Destination "build/bin/$name" -Force
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.profile }}
+          path: build/bin/*.exe
+
+  build-macos:
+    name: 构建 macOS 版本
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        profile: [default, account_center]
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Go 环境
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+
+      - name: 设置 Node.js 环境
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 安装 Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+      - name: 安装前端依赖
+        working-directory: frontend
+        run: npm install
+
+      - name: 构建 macOS - ${{ matrix.profile }}
+        env:
+          VITE_APP_PROFILE: ${{ matrix.profile }}
+        run: |
+          echo "Building with profile: ${{ matrix.profile }}"
+          wails build -platform darwin/universal
+
+      - name: 重命名产物
+        run: |
+          profile="${{ matrix.profile }}"
+          if [ "$profile" = "default" ]; then
+            name="ScriptManager-全功能-macos.app"
+          else
+            name="ScriptManager-账户中心-macos.app"
+          fi
+          mv "build/bin/ScriptManager.app" "build/bin/$name"
+
+      - name: 打包为 zip
+        run: |
+          cd build/bin
+          profile="${{ matrix.profile }}"
+          if [ "$profile" = "default" ]; then
+            zip -r "ScriptManager-全功能-macos.zip" "ScriptManager-全功能-macos.app"
+          else
+            zip -r "ScriptManager-账户中心-macos.zip" "ScriptManager-账户中心-macos.app"
+          fi
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.profile }}
+          path: build/bin/*.zip
+
+  create-release:
+    name: 创建发布
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - name: 下载所有产物
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: 创建 Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            artifacts/windows-default/*.exe
+            artifacts/windows-account_center/*.exe
+            artifacts/macos-default/*.zip
+            artifacts/macos-account_center/*.zip
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

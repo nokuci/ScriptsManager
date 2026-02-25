@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:full": "cross-env VITE_APP_PROFILE=default vite",
+    "dev:account-center": "cross-env VITE_APP_PROFILE=account_center vite",
     "build": "vite build",
     "build:default": "vite build",
     "build:account-center": "cross-env VITE_APP_PROFILE=account_center vite build",

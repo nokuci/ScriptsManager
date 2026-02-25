@@ -9,12 +9,12 @@
     <div class="success-message" v-if="data.successMessage">{{ data.successMessage }}</div>
 
     <div class="form-section">
-      <p class="section-desc">请依次上传：消耗表、原始表、账户状态表。若为 XLSX，请选择对应子表后会自动读取表头。</p>
+      <p class="section-desc">上传消耗表与原始表，配置列映射后，点击一次即可同时导出「消耗汇总」与「更新后的原始表」两张表。</p>
 
       <!-- 消耗表 -->
       <div class="file-block">
         <h3 class="file-block-title">1. 消耗表</h3>
-        <div class="form-group">
+        <div class="form-row">
           <label>文件路径</label>
           <div class="file-input-group">
             <input
@@ -27,7 +27,7 @@
             <button class="btn btn-primary" @click="selectFile('consumption')">选择文件</button>
           </div>
         </div>
-        <div class="form-group" v-if="data.files.consumption.sheetNames.length > 0">
+        <div class="form-row" v-if="data.files.consumption.sheetNames.length > 0">
           <label>选择工作表</label>
           <select
             v-model="data.files.consumption.selectedSheet"
@@ -37,68 +37,46 @@
             <option v-for="s in data.files.consumption.sheetNames" :key="s" :value="s">{{ s }}</option>
           </select>
         </div>
-        <div class="form-group" v-if="data.files.consumption.headers.length > 0">
-          <label>表头（共 {{ data.files.consumption.headers.length }} 列）</label>
-          <div class="headers-display">{{ data.files.consumption.headers.join('、') }}</div>
+        <div class="form-row" v-if="data.files.consumption.headers.length > 0">
+          <label>表头</label>
+          <div class="headers-display">{{ data.files.consumption.headers.join('、') }}（共 {{ data.files.consumption.headers.length }} 列）</div>
         </div>
         <template v-if="data.files.consumption.headers.length > 0">
-          <div class="form-group">
-            <label>账户名称</label>
-            <select v-model="data.consumptionCols.accountName" class="sheet-select">
-              <option v-for="h in data.files.consumption.headers" :key="h" :value="h">{{ h }}</option>
-            </select>
+          <div class="form-row-pair">
+            <div class="form-row">
+              <label>账户名称</label>
+              <select v-model="data.consumptionCols.accountName" class="sheet-select">
+                <option v-for="h in data.files.consumption.headers" :key="h" :value="h">{{ h }}</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>账户编号</label>
+              <select v-model="data.consumptionCols.accountCode" class="sheet-select">
+                <option v-for="h in data.files.consumption.headers" :key="h" :value="h">{{ h }}</option>
+              </select>
+            </div>
           </div>
-          <div class="form-group">
-            <label>账户编号</label>
-            <select v-model="data.consumptionCols.accountCode" class="sheet-select">
-              <option v-for="h in data.files.consumption.headers" :key="h" :value="h">{{ h }}</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>单日</label>
-            <select v-model="data.consumptionCols.date" class="sheet-select">
-              <option v-for="h in data.files.consumption.headers" :key="h" :value="h">{{ h }}</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>已花费金额</label>
-            <select v-model="data.consumptionCols.amount" class="sheet-select">
-              <option v-for="h in data.files.consumption.headers" :key="h" :value="h">{{ h }}</option>
-            </select>
+          <div class="form-row-pair">
+            <div class="form-row">
+              <label>单日</label>
+              <select v-model="data.consumptionCols.date" class="sheet-select">
+                <option v-for="h in data.files.consumption.headers" :key="h" :value="h">{{ h }}</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>已花费金额</label>
+              <select v-model="data.consumptionCols.amount" class="sheet-select">
+                <option v-for="h in data.files.consumption.headers" :key="h" :value="h">{{ h }}</option>
+              </select>
+            </div>
           </div>
         </template>
-      </div>
-
-      <!-- 消耗汇总输出 -->
-      <div class="file-block" v-if="data.files.consumption.path">
-        <h3 class="file-block-title">消耗汇总输出</h3>
-        <div class="form-group">
-          <label>输出路径</label>
-          <div class="file-input-group">
-            <input
-              type="text"
-              v-model="data.outputPath"
-              placeholder="默认：输入文件同目录下的 消耗汇总.xlsx"
-              class="file-input"
-            />
-            <button class="btn btn-secondary" @click="selectOutputPath">选择路径</button>
-          </div>
-        </div>
-        <div class="action-buttons">
-          <button
-            class="btn btn-export"
-            :disabled="data.loading || !canExport"
-            @click="exportPivot"
-          >
-            {{ data.loading ? '导出中...' : '导出消耗汇总 XLSX' }}
-          </button>
-        </div>
       </div>
 
       <!-- 原始表 -->
       <div class="file-block">
         <h3 class="file-block-title">2. 原始表</h3>
-        <div class="form-group">
+        <div class="form-row">
           <label>文件路径</label>
           <div class="file-input-group">
             <input
@@ -111,8 +89,8 @@
             <button class="btn btn-primary" @click="selectFile('raw')">选择文件</button>
           </div>
         </div>
-        <div class="form-group" v-if="data.files.raw.path">
-          <label>表头行号（1-based，默认第 2 行为表头）</label>
+        <div class="form-row" v-if="data.files.raw.path">
+          <label>表头行号</label>
           <input
             type="number"
             v-model.number="data.rawHeaderRow"
@@ -120,8 +98,9 @@
             class="file-input num-input"
             @change="loadHeaders('raw')"
           />
+          <span class="form-hint">（1-based，默认第 2 行）</span>
         </div>
-        <div class="form-group" v-if="data.files.raw.sheetNames.length > 0">
+        <div class="form-row" v-if="data.files.raw.sheetNames.length > 0">
           <label>选择工作表</label>
           <select
             v-model="data.files.raw.selectedSheet"
@@ -131,44 +110,46 @@
             <option v-for="s in data.files.raw.sheetNames" :key="s" :value="s">{{ s }}</option>
           </select>
         </div>
-        <div class="form-group" v-if="data.files.raw.headers.length > 0">
-          <label>表头（共 {{ data.files.raw.headers.length }} 列）</label>
-          <div class="headers-display">{{ data.files.raw.headers.join('、') }}</div>
+        <div class="form-row" v-if="data.files.raw.headers.length > 0">
+          <label>表头</label>
+          <div class="headers-display">{{ data.files.raw.headers.join('、') }}（共 {{ data.files.raw.headers.length }} 列）</div>
         </div>
         <template v-if="data.files.raw.headers.length > 0">
-          <div class="form-group">
-            <label>账户名称列</label>
-            <select v-model="data.rawCols.accountName" class="sheet-select">
-              <option v-for="h in data.files.raw.headers" :key="h" :value="h">{{ h }}</option>
-            </select>
+          <div class="form-row-pair">
+            <div class="form-row">
+              <label>账户名称列</label>
+              <select v-model="data.rawCols.accountName" class="sheet-select">
+                <option v-for="h in data.files.raw.headers" :key="h" :value="h">{{ h }}</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>账户编号列</label>
+              <select v-model="data.rawCols.accountCode" class="sheet-select">
+                <option v-for="h in data.files.raw.headers" :key="h" :value="h">{{ h }}</option>
+              </select>
+            </div>
           </div>
-          <div class="form-group">
-            <label>账户编号列</label>
-            <select v-model="data.rawCols.accountCode" class="sheet-select">
-              <option v-for="h in data.files.raw.headers" :key="h" :value="h">{{ h }}</option>
-            </select>
-          </div>
-          <small class="hint">日期列（xx月xx日）将自动识别，用消耗汇总中的每日数据更新</small>
+          <p class="hint">日期列（xx月xx日）将自动识别，用消耗汇总中的每日数据更新</p>
         </template>
       </div>
 
-      <!-- 用消耗汇总更新原始表 -->
-      <div class="file-block" v-if="data.files.raw.path && data.files.consumption.path">
-        <h3 class="file-block-title">用消耗汇总更新原始表</h3>
-        <div class="form-group">
-          <label>消耗汇总表路径（用于更新）</label>
+      <!-- 输出设置 + 一键导出 -->
+      <div class="file-block output-block" v-if="data.files.consumption.path && data.files.raw.path">
+        <h3 class="file-block-title">输出</h3>
+        <div class="form-row">
+          <label>消耗汇总输出</label>
           <div class="file-input-group">
             <input
               type="text"
-              v-model="data.rawUpdatePivotPath"
-              placeholder="默认使用上方导出的消耗汇总.xlsx"
+              v-model="data.outputPath"
+              placeholder="默认：消耗表同目录下的 消耗汇总.xlsx"
               class="file-input"
             />
-            <button class="btn btn-secondary" @click="selectPivotForUpdate">选择文件</button>
+            <button class="btn btn-secondary" @click="selectOutputPath">选择路径</button>
           </div>
         </div>
-        <div class="form-group">
-          <label>更新后原始表输出路径</label>
+        <div class="form-row">
+          <label>更新后原始表</label>
           <div class="file-input-group">
             <input
               type="text"
@@ -182,43 +163,11 @@
         <div class="action-buttons">
           <button
             class="btn btn-export"
-            :disabled="data.loading || !canUpdateRaw"
-            @click="updateRawFromPivot"
+            :disabled="data.loading || !canRunAll"
+            @click="runAll"
           >
-            {{ data.loading ? '更新中...' : '用消耗汇总更新原始表' }}
+            {{ data.loading ? '导出中...' : '一键导出（消耗汇总 + 更新原始表）' }}
           </button>
-        </div>
-      </div>
-
-      <!-- 账户状态表 -->
-      <div class="file-block">
-        <h3 class="file-block-title">3. 账户状态表</h3>
-        <div class="form-group">
-          <label>文件路径</label>
-          <div class="file-input-group">
-            <input
-              type="text"
-              v-model="data.files.accountStatus.path"
-              placeholder="选择文件"
-              class="file-input"
-              readonly
-            />
-            <button class="btn btn-primary" @click="selectFile('accountStatus')">选择文件</button>
-          </div>
-        </div>
-        <div class="form-group" v-if="data.files.accountStatus.sheetNames.length > 0">
-          <label>选择工作表</label>
-          <select
-            v-model="data.files.accountStatus.selectedSheet"
-            class="sheet-select"
-            @change="loadHeaders('accountStatus')"
-          >
-            <option v-for="s in data.files.accountStatus.sheetNames" :key="s" :value="s">{{ s }}</option>
-          </select>
-        </div>
-        <div class="form-group" v-if="data.files.accountStatus.headers.length > 0">
-          <label>表头（共 {{ data.files.accountStatus.headers.length }} 列）</label>
-          <div class="headers-display">{{ data.files.accountStatus.headers.join('、') }}</div>
         </div>
       </div>
     </div>
@@ -259,7 +208,6 @@ const data = reactive({
     accountName: DEFAULT_ACCOUNT_NAME,
     accountCode: DEFAULT_ACCOUNT_CODE
   },
-  rawUpdatePivotPath: '',
   rawOutputPath: ''
 })
 
@@ -269,10 +217,10 @@ const canExport = computed(() => {
   return true
 })
 
-const canUpdateRaw = computed(() => {
+const canRunAll = computed(() => {
+  if (!canExport.value) return false
   const r = data.files.raw
-  const pivotPath = (data.rawUpdatePivotPath || data.outputPath || '').trim()
-  return r.path && r.headers.length > 0 && pivotPath && data.rawCols.accountName && data.rawCols.accountCode
+  return r.path && r.headers.length > 0 && data.rawCols.accountName && data.rawCols.accountCode
 })
 
 function goBack() {
@@ -294,7 +242,6 @@ async function selectFile(key) {
     }
     if (key === 'raw') {
       data.rawOutputPath = defaultRawOutputPath(path)
-      if (data.outputPath) data.rawUpdatePivotPath = data.outputPath
     }
     const isXlsx = /\.xlsx?$/i.test(path)
     if (isXlsx) {
@@ -369,59 +316,37 @@ async function selectOutputPath() {
 }
 
 async function exportPivot() {
-  if (!canExport.value) return
+  if (!canExport.value) return null
+  const c = data.files.consumption
+  const sheetName = c.sheetNames.length > 0 ? c.selectedSheet : ''
+  const outPath = data.outputPath || defaultOutputPath(c.path)
+  const msg = await CalcConsumptionPivot(
+    c.path,
+    sheetName,
+    data.consumptionCols.accountName,
+    data.consumptionCols.accountCode,
+    data.consumptionCols.date,
+    data.consumptionCols.amount,
+    outPath
+  )
+  return { outPath, msg }
+}
+
+async function runAll() {
+  if (!canRunAll.value) return
   data.error = ''
   data.successMessage = ''
   data.loading = true
   try {
-    const c = data.files.consumption
-    const sheetName = c.sheetNames.length > 0 ? c.selectedSheet : ''
-    const outPath = data.outputPath || defaultOutputPath(c.path)
-    const msg = await CalcConsumptionPivot(
-      c.path,
-      sheetName,
-      data.consumptionCols.accountName,
-      data.consumptionCols.accountCode,
-      data.consumptionCols.date,
-      data.consumptionCols.amount,
-      outPath
-    )
-    data.successMessage = msg
-    data.rawUpdatePivotPath = outPath
-  } catch (err) {
-    data.error = `导出失败: ${err.message}`
-  } finally {
-    data.loading = false
-  }
-}
-
-async function selectPivotForUpdate() {
-  data.error = ''
-  try {
-    const path = await OpenFileDialog()
-    if (path) data.rawUpdatePivotPath = path
-  } catch (err) {
-    data.error = `选择文件失败: ${err.message}`
-  }
-}
-
-async function selectRawOutputPath() {
-  data.error = ''
-  try {
-    const path = await SaveFileDialog(data.rawOutputPath || '原始表_已更新.xlsx')
-    if (path) data.rawOutputPath = path
-  } catch (err) {
-    data.error = `选择输出路径失败: ${err.message}`
-  }
-}
-
-async function updateRawFromPivot() {
-  if (!canUpdateRaw.value) return
-  data.error = ''
-  data.successMessage = ''
-  data.loading = true
-  try {
-    const pivotPath = (data.rawUpdatePivotPath || data.outputPath || '').trim()
+    let pivotPath
+    try {
+      const result = await exportPivot()
+      if (!result) return
+      pivotPath = result.outPath
+    } catch (err) {
+      data.error = `导出消耗汇总失败: ${err.message}`
+      return
+    }
     const r = data.files.raw
     const sheetName = r.sheetNames.length > 0 ? r.selectedSheet : ''
     const outPath = data.rawOutputPath || defaultRawOutputPath(r.path)
@@ -435,9 +360,9 @@ async function updateRawFromPivot() {
       data.rawCols.accountCode,
       outPath
     )
-    data.successMessage = msg
+    data.successMessage = `消耗汇总与更新后原始表已导出。${msg || ''}`
   } catch (err) {
-    data.error = `更新失败: ${err.message}`
+    if (!data.error) data.error = `更新原始表失败: ${err.message}`
   } finally {
     data.loading = false
   }
@@ -539,6 +464,51 @@ h2 {
   font-size: 14px;
 }
 
+/* 同一行：label 左，控件右 */
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.form-row label {
+  flex-shrink: 0;
+  width: 6.5em;
+  color: #fff;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.form-row .file-input-group,
+.form-row .sheet-select,
+.form-row .file-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.form-row .num-input {
+  width: 5rem;
+}
+
+.form-hint {
+  color: #999;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 两列并排：每列一个 form-row（label + 选择框） */
+.form-row-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.form-row-pair .form-row {
+  margin-bottom: 0;
+}
+
 .file-input-group {
   display: flex;
   gap: 0.5rem;
@@ -606,7 +576,8 @@ h2 {
 }
 
 .sheet-select {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 0.75rem;
   border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -627,6 +598,8 @@ h2 {
 }
 
 .headers-display {
+  flex: 1;
+  min-width: 0;
   padding: 0.75rem;
   border-radius: 5px;
   background-color: rgba(0, 0, 0, 0.2);
@@ -634,5 +607,11 @@ h2 {
   font-size: 13px;
   line-height: 1.5;
   word-break: break-all;
+}
+
+.hint {
+  color: #999;
+  font-size: 13px;
+  margin: -0.5rem 0 1rem 0;
 }
 </style>
